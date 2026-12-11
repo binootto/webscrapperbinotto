@@ -1,0 +1,2244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Scraper Binotto — Guia Completo, Tecnologias, Arquitetura & WSL2</title>
+  <style>
+    :root {
+      --bg-base: #070b12;
+      --bg-surface: #0f1623;
+      --bg-elevated: #162033;
+      --border: #23314d;
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      line-height: 1.65;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 30%, rgba(129, 140, 248, 0.08), transparent 40%);
+    }
+
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--indigo), var(--emerald));
+      z-index: 1000;
+      transition: width 0.12s ease-out;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(7, 11, 18, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.25rem;
+    }
+
+    .nav-wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .brand-tag {
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      color: #05080f;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 0.22rem 0.55rem;
+      border-radius: 6px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.1rem;
+      list-style: none;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--text-dim);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--cyan); }
+
+    .lang-switcher {
+      display: inline-flex;
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.2rem;
+      gap: 0.2rem;
+      flex-shrink: 0;
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.28rem 0.55rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .lang-btn:hover { color: var(--text-main); }
+
+    .lang-btn.active {
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      color: #05080f;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      background: #05080f;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 0.35rem 0.55rem;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    header.hero {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 1.75rem;
+      text-align: center;
+    }
+
+    .pill {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 0.32rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.9rem, 4.2vw, 3rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.9rem;
+    }
+
+    .hero p {
+      max-width: 760px;
+      margin: 0 auto;
+      color: var(--text-dim);
+      font-size: 1rem;
+    }
+
+    .section {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 2.35rem 1.5rem;
+    }
+
+    .section-head { margin-bottom: 1.4rem; }
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+    .section-head h2 { font-size: 1.65rem; font-weight: 700; }
+    .section-sub { color: var(--text-dim); font-size: 0.92rem; margin-top: 0.3rem; }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+
+    .mode-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      background: #080d17;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .mode-info {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.83rem;
+      color: var(--text-dim);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+      flex-shrink: 0;
+    }
+
+    .status-dot.online {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.2rem;
+      gap: 0.25rem;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active {
+      background: var(--bg-elevated);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .sim-form {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr auto;
+      gap: 0.85rem;
+      align-items: end;
+      margin-bottom: 1.3rem;
+    }
+
+    .field label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 0.35rem;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      background: #05080f;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field select:focus { border-color: var(--cyan); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      color: #05080f;
+      border: none;
+      font-weight: 800;
+      font-size: 0.86rem;
+      padding: 0.7rem 1.25rem;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      transition: transform 0.15s, opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover { transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.8rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .flow-node {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      transition: border-color 0.25s, background 0.25s, transform 0.25s;
+    }
+
+    .flow-node.active {
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .flow-node.done {
+      border-color: var(--emerald);
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .flow-node.error {
+      border-color: var(--rose);
+      background: rgba(251, 113, 133, 0.08);
+    }
+
+    .flow-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .flow-state { color: var(--text-muted); }
+    .flow-node.active .flow-state { color: var(--amber); }
+    .flow-node.done .flow-state { color: var(--emerald); }
+    .flow-node.error .flow-state { color: var(--rose); }
+    .flow-desc { font-size: 0.78rem; color: var(--text-dim); }
+
+    .view-tabs {
+      display: inline-flex;
+      gap: 0.35rem;
+      margin-left: 0.75rem;
+    }
+
+    .view-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .view-tab.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+    }
+
+    .table-wrap {
+      display: none;
+      overflow-x: auto;
+      padding: 0.75rem;
+    }
+
+    table.result-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    table.result-table th,
+    table.result-table td {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.result-table th {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--cyan);
+      background: #0a101c;
+    }
+
+    table.result-table tr:hover td {
+      background: rgba(56, 189, 248, 0.04);
+    }
+
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+
+    .tech-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .tech-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+    .tech-role {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--emerald);
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 0.35rem;
+    }
+    .tech-card h3 { font-size: 0.98rem; margin-bottom: 0.35rem; }
+    .tech-card p { font-size: 0.83rem; color: var(--text-dim); }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+
+    .arch-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .arch-box:hover { transform: translateY(-3px); border-color: var(--cyan); }
+    .arch-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--cyan);
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+    .arch-box h3 { font-size: 0.96rem; margin-bottom: 0.4rem; }
+    .arch-box p { font-size: 0.82rem; color: var(--text-dim); }
+
+    .tree-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1.4rem;
+    }
+
+    pre.tree {
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.7;
+      color: #cbd5e1;
+      overflow-x: auto;
+    }
+
+    .dir { color: var(--cyan); font-weight: 700; }
+    .file { color: var(--emerald); }
+    .note { color: var(--text-muted); }
+
+    .doc-items { display: flex; flex-direction: column; gap: 0.85rem; }
+    .doc-item { padding-bottom: 0.75rem; border-bottom: 1px solid rgba(35, 49, 77, 0.6); }
+    .doc-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .doc-item code { font-family: var(--font-mono); color: var(--indigo); font-weight: 600; font-size: 0.85rem; }
+    .doc-item p { font-size: 0.84rem; color: var(--text-dim); margin-top: 0.2rem; }
+
+    .steps-list, .trouble-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .step-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.45rem;
+    }
+
+    .step-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      color: #05080f;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-head h3 { font-size: 1.05rem; }
+    .step-box p { font-size: 0.89rem; color: var(--text-dim); margin-bottom: 0.75rem; }
+
+    .verify-line {
+      margin-top: 0.65rem;
+      font-size: 0.82rem;
+      color: #a7f3d0;
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      border-radius: 8px;
+      padding: 0.55rem 0.85rem;
+    }
+
+    .trouble-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--rose);
+      border-radius: 16px;
+      padding: 1.45rem;
+    }
+
+    .trouble-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--rose);
+      background: rgba(251, 113, 133, 0.12);
+      border: 1px solid rgba(251, 113, 133, 0.3);
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      margin-bottom: 0.55rem;
+    }
+
+    .trouble-box h3 { font-size: 1.06rem; margin-bottom: 0.5rem; }
+
+    .err-snippet {
+      background: #05080f;
+      border: 1px solid rgba(251, 113, 133, 0.25);
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #fda4af;
+      margin-bottom: 0.75rem;
+      overflow-x: auto;
+    }
+
+    .trouble-desc { font-size: 0.88rem; color: var(--text-dim); margin-bottom: 0.7rem; }
+
+    .terminal {
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .term-bar {
+      background: #0d1320;
+      padding: 0.5rem 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .term-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .dot.r { background: #ef4444; }
+    .dot.y { background: #f59e0b; }
+    .dot.g { background: #10b981; }
+    .term-title { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); margin-left: 6px; }
+
+    .copy-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      padding: 0.28rem 0.7rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover { background: rgba(56, 189, 248, 0.22); }
+    .copy-btn.copied {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .term-code {
+      padding: 0.9rem 1.15rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.83rem;
+      margin-top: 1.5rem;
+    }
+
+
+    .usecase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+    }
+
+    .usecase-col {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.45rem;
+    }
+
+    .usecase-col.good {
+      border-top: 4px solid var(--emerald);
+    }
+
+    .usecase-col.bad {
+      border-top: 4px solid var(--rose);
+    }
+
+    .usecase-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.22rem 0.6rem;
+      border-radius: 6px;
+      margin-bottom: 0.6rem;
+    }
+
+    .usecase-col.good .usecase-badge {
+      color: var(--emerald);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+
+    .usecase-col.bad .usecase-badge {
+      color: var(--rose);
+      background: rgba(251, 113, 133, 0.12);
+      border: 1px solid rgba(251, 113, 133, 0.3);
+    }
+
+    .usecase-col h3 {
+      font-size: 1.08rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .usecase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .usecase-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 0.9rem 1rem;
+    }
+
+    .usecase-item strong {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      margin-bottom: 0.22rem;
+    }
+
+    .usecase-item p {
+      font-size: 0.83rem;
+      color: var(--text-dim);
+      margin: 0;
+    }
+
+    @media (max-width: 900px) {
+      .sim-form,
+      .flow-grid,
+      .arch-grid,
+      .tree-grid,
+      .tech-grid,
+      .usecase-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .mobile-menu-btn { display: inline-flex; }
+
+      .nav-links {
+        display: none;
+        width: 100%;
+        order: 3;
+        flex-direction: column;
+        gap: 0.6rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--border);
+      }
+
+      .nav-links.open { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <nav>
+    <div class="nav-wrap">
+      <div class="brand">
+        <span class="brand-tag">&lt;/&gt;</span>
+        <span>Web Scraper Binotto</span>
+      </div>
+
+      <div class="nav-right">
+        <button type="button" class="copy-btn" id="openRoleFinderBtn" data-i18n="role_btn_nav" style="font-weight:700;">Qual é a sua profissão?</button>
+        <div class="lang-switcher" role="group" aria-label="Idioma / Language / Sprache">
+          <button type="button" class="lang-btn active" data-lang="pt">PT</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="de">DE</button>
+        </div>
+
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#simulador" data-i18n="nav_sim">Simulador</a></li>
+        <li><a href="#quando-usar" data-i18n="nav_use">Quando Usar</a></li>
+        <li><a href="#profissionais" data-i18n="nav_pros">Profissionais</a></li>
+        <li><a href="#tecnologias" data-i18n="nav_tech">Tecnologias</a></li>
+        <li><a href="#arquitetura" data-i18n="nav_arch">Arquitetura</a></li>
+        <li><a href="#pastas" data-i18n="nav_folders">Pastas</a></li>
+        <li><a href="#instalacao" data-i18n="nav_install">Instalação</a></li>
+        <li><a href="#erros-wsl2" data-i18n="nav_errors">Erros WSL2</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="pill" data-i18n="hero_pill">Web Scraper Binotto • Single-File Dark Mode • Simulador &amp; WSL2</div>
+    <h1 data-i18n="hero_title">Web Scraper Binotto — Guia Completo de Execução</h1>
+    <p data-i18n="hero_desc">
+      Simule a extração passo a passo, conheça todas as tecnologias do Web Scraper Binotto, navegue pela arquitetura e pastas e siga a instalação completa do ZIP até o WSL2 funcionando.
+    </p>
+  </header>
+
+  <section id="simulador" class="section reveal">
+    <div class="section-head">
+      <span class="section-kicker" data-i18n="sim_kicker">01. Simulador Interativo</span>
+      <h2 data-i18n="sim_title">Simular Fluxo de Extração</h2>
+      <p class="section-sub" data-i18n="sim_sub">Cole ou selecione uma URL de exemplo e veja a animação: Requisição -&gt; Playwright -&gt; Filtro HTML -&gt; JSON gerado.</p>
+    </div>
+
+    <div class="card">
+      <div class="mode-bar">
+        <div class="mode-info">
+          <span class="status-dot" id="apiStatusDot"></span>
+          <span id="apiStatusText">Modo Estático (Preview / GitHub Pages) — Simulação local pronta</span>
+        </div>
+        <div class="mode-toggle" role="group">
+          <button type="button" class="mode-btn active" id="btnModeSim" data-i18n="mode_sim">Simulado</button>
+          <button type="button" class="mode-btn" id="btnModeReal" data-i18n="mode_real">API Real (/scrape)</button>
+        </div>
+      </div>
+
+      <div class="sim-form">
+        <div class="field">
+          <label for="urlInput" data-i18n="sim_url_label">URL de Exemplo</label>
+          <input id="urlInput" type="text" value="https://quotes.toscrape.com" placeholder="https://exemplo.com" />
+        </div>
+        <div class="field">
+          <label for="selectorInput" data-i18n="sim_sel_label">Seletor CSS</label>
+          <select id="selectorInput">
+            <option value=".quote .text" data-i18n="opt_quotes">.quote .text (Citações)</option>
+            <option value=".product_pod h3 a" data-i18n="opt_books">.product_pod h3 a (Livros)</option>
+            <option value="" data-i18n="opt_auto">Extração automática (h1-h3, p, a)</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="btnSimulate" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <span data-i18n="sim_btn">Simular Extração</span>
+        </button>
+      </div>
+
+      <div class="flow-grid">
+        <div class="flow-node" id="node-1">
+          <div class="flow-top"><strong data-i18n="pipe_1_t">1. Requisição</strong><span class="flow-state" id="state-1">Pendente</span></div>
+          <div class="flow-desc" data-i18n="pipe_1_d">POST /scrape recebe a URL</div>
+        </div>
+        <div class="flow-node" id="node-2">
+          <div class="flow-top"><strong data-i18n="pipe_2_t">2. Playwright</strong><span class="flow-state" id="state-2">Pendente</span></div>
+          <div class="flow-desc" data-i18n="pipe_2_d">Chromium renderiza JS e DOM</div>
+        </div>
+        <div class="flow-node" id="node-3">
+          <div class="flow-top"><strong data-i18n="pipe_3_t">3. Filtro HTML</strong><span class="flow-state" id="state-3">Pendente</span></div>
+          <div class="flow-desc" data-i18n="pipe_3_d">BeautifulSoup4 aplica seletor</div>
+        </div>
+        <div class="flow-node" id="node-4">
+          <div class="flow-top"><strong data-i18n="pipe_4_t">4. JSON Gerado</strong><span class="flow-state" id="state-4">Pendente</span></div>
+          <div class="flow-desc" data-i18n="pipe_4_d">Dados estruturados prontos</div>
+        </div>
+      </div>
+
+      <div class="terminal">
+        <div class="term-bar">
+          <div class="term-left">
+            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+            <span class="term-title">resultado.json</span>
+            <div class="view-tabs">
+              <button type="button" class="view-tab active" id="tabJson">JSON</button>
+              <button type="button" class="view-tab" id="tabTable" data-i18n="tab_table">Tabela</button>
+            </div>
+          </div>
+          <button class="copy-btn" data-copy="jsonOut" data-i18n="copy_json">Copiar JSON</button>
+        </div>
+        <div class="term-code" id="jsonOut">{
+  "status": "aguardando",
+  "etapas": ["Requisição", "Playwright", "Filtro HTML", "JSON gerado"]
+}</div>
+        <div class="table-wrap" id="tableWrap">
+          <table class="result-table">
+            <thead>
+              <tr>
+                <th style="width: 70px;">#</th>
+                <th data-i18n="th_content">Conteúdo Extraído</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr>
+                <td>-</td>
+                <td data-i18n="td_empty">Execute a simulação para preencher a tabela.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="quando-usar" class="section reveal">
+    <div class="section-head">
+      <span class="section-kicker" data-i18n="use_kicker">02. Guia Prático • Quando Usar</span>
+      <h2 data-i18n="use_title">Para Que um Web Scraper é Útil (e Quando Não Usar)</h2>
+      <p class="section-sub" data-i18n="use_sub">Entenda onde a extração automatizada economiza horas de trabalho manual e em quais cenários ela não é a ferramenta adequada.</p>
+    </div>
+
+    <div class="usecase-grid">
+      <div class="usecase-col good">
+        <span class="usecase-badge" data-i18n="use_good_badge">ONDE É ÚTIL • CASOS IDEAIS</span>
+        <h3 data-i18n="use_good_title">Cenários em que o Web Scraper Brilha</h3>
+        <div class="usecase-list">
+          <div class="usecase-item">
+            <strong data-i18n="ug1_t">1. Monitoramento de Preços e Catálogos</strong>
+            <p data-i18n="ug1_d">Acompanhar variações de preços, estoque, especificações de produtos ou ofertas em e-commerces públicos sem precisar abrir página por página manualmente.</p>
+          </div>
+          <div class="usecase-item">
+            <strong data-i18n="ug2_t">2. Coleta de Dados Públicos sem API Oficial</strong>
+            <p data-i18n="ug2_d">Extrair tabelas, editais, diários oficiais, vagas de emprego, indicadores ou portais governamentais que exibem informações no HTML mas não oferecem API REST ou exportação direta.</p>
+          </div>
+          <div class="usecase-item">
+            <strong data-i18n="ug3_t">3. Consolidação de Listas, Links e Notícias</strong>
+            <p data-i18n="ug3_d">Reunir manchetes, artigos, citações, repositórios ou diretórios públicos espalhados em várias páginas em um único arquivo estruturado (JSON, CSV ou Excel).</p>
+          </div>
+          <div class="usecase-item">
+            <strong data-i18n="ug4_t">4. Páginas Dinâmicas Renderizadas via JavaScript</strong>
+            <p data-i18n="ug4_d">Com Playwright + Chromium headless, o scraper aguarda requisições assíncronas (SPA, React, Vue) e rola a página antes de capturar o DOM final.</p>
+          </div>
+          <div class="usecase-item">
+            <strong data-i18n="ug5_t">5. Auditoria de SEO, Links Quebrados e Conteúdo</strong>
+            <p data-i18n="ug5_d">Verificar títulos, meta tags, cabeçalhos (h1–h3) e URLs internas do seu próprio site ou portfólio de forma automatizada.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="usecase-col bad">
+        <span class="usecase-badge" data-i18n="use_bad_badge">ONDE NÃO É ÚTIL • EVITE USAR</span>
+        <h3 data-i18n="use_bad_title">Cenários em que Não Vale a Pena ou Não Deve Ser Usado</h3>
+        <div class="usecase-list">
+          <div class="usecase-item">
+            <strong data-i18n="ub1_t">1. Quando Já Existe API Oficial ou Download Direto</strong>
+            <p data-i18n="ub1_d">Se o serviço oferece API REST/GraphQL oficial ou arquivo CSV/JSON pronto para download, usar API é muito mais rápido, estável e não quebra quando o layout HTML muda.</p>
+          </div>
+          <div class="usecase-item">
+            <strong data-i18n="ub2_t">2. Conteúdo Protegido por Login, Paywall ou Dados Privados</strong>
+            <p data-i18n="ub2_d">Não deve ser usado para burlar autenticação, áreas restritas de clientes, dados pessoais sensíveis (LGPD) ou conteúdos pagos sem autorização.</p>
+          </div>
+          <div class="usecase-item">
+            <strong data-i18n="ub3_t">3. Sites com Bloqueio Severo Anti-Bot / CAPTCHA / WAF</strong>
+            <p data-i18n="ub3_d">Portais protegidos por Cloudflare Turnstile, reCAPTCHA avançado ou bloqueio agressivo de IP exigem soluções corporativas específicas e tornam o scraping simples inviável.</p>
+          </div>
+          <div class="usecase-item">
+            <strong data-i18n="ub4_t">4. Coleta Pontual de Poucos Itens (1 ou 2 Páginas)</strong>
+            <p data-i18n="ub4_d">Se você precisa copiar apenas uma tabela pequena uma única vez, copiar e colar manualmente leva segundos — configurar seletores CSS não compensa o tempo.</p>
+          </div>
+          <div class="usecase-item">
+            <strong data-i18n="ub5_t">5. Dados em Tempo Real de Altíssima Frequência ou Layouts Caóticos</strong>
+            <p data-i18n="ub5_d">Cotações segundo a segundo (bolsa/cripto) pedem WebSockets/APIs dedicadas, e páginas sem padrão estrutural geram dados sujos e manutenção constante.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="profissionais" class="section reveal">
+    <div class="section-head">
+      <span class="section-kicker" data-i18n="pros_kicker">03. Perfis &amp; Aplicações • Quem Usa</span>
+      <h2 data-i18n="pros_title">Para Quais Profissionais Este Sistema é Útil (e Como Eles Usam)</h2>
+      <p class="section-sub" data-i18n="pros_sub">Veja como diferentes áreas transformam páginas web desorganizadas em planilhas CSV/Excel e bases prontas para decisão.</p>
+    </div>
+
+    <div class="card">
+      <div class="mode-bar" style="margin-bottom:1.25rem;flex-wrap:wrap;gap:0.85rem;">
+        <div class="mode-info" style="flex:1;min-width:240px;">
+          <span class="status-dot online"></span>
+          <strong data-i18n="rf_prompt">Qual é a sua profissão? Selecione abaixo para ver como usar o scraper na prática:</strong>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+          <select id="professionSelect" style="background:#05080f;border:1px solid var(--border);color:var(--text-main);font-family:var(--font-mono);font-size:0.8rem;padding:0.48rem 0.75rem;border-radius:8px;outline:none;cursor:pointer;">
+            <option value="all" data-i18n="rf_opt_all">Todas as profissões (Visão Geral)</option>
+            <option value="compras" data-i18n="p1_title">Analista de Compras e Suprimentos</option>
+            <option value="bi" data-i18n="p2_title">Analista de Dados e Business Intelligence (BI)</option>
+            <option value="ecommerce" data-i18n="p3_title">Especialista de E-commerce e Pricing</option>
+            <option value="marketing" data-i18n="p4_title">Profissional de Marketing, SEO e Prospecção B2B</option>
+            <option value="rh" data-i18n="p5_title">Analista de RH e Recrutamento</option>
+            <option value="rpa" data-i18n="p6_title">Desenvolvedor de Automação (RPA) e IA</option>
+          </select>
+          <a href="/app" id="applyProfessionAppLink" class="copy-btn" style="text-decoration:none;font-weight:700;" data-i18n="rf_open_app">Abrir no Painel (/app)</a>
+        </div>
+      </div>
+
+      <div id="professionHighlightBox" style="display:none;background:#080d17;border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:1.1rem 1.25rem;margin-bottom:1.25rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.45rem;">
+          <strong id="rfSelectedTitle" style="color:var(--cyan);font-size:1rem;"></strong>
+          <span id="rfSelectedExport" style="font-family:var(--font-mono);font-size:0.74rem;color:var(--emerald);"></span>
+        </div>
+        <p id="rfSelectedUsage" style="font-size:0.87rem;color:var(--text-dim);margin-bottom:0.65rem;"></p>
+        <div style="font-family:var(--font-mono);font-size:0.76rem;color:#cbd5e1;background:#05080f;border:1px solid var(--border);border-radius:8px;padding:0.65rem 0.85rem;overflow-x:auto;" id="rfSelectedExample"></div>
+      </div>
+
+      <div class="tech-grid" id="prosCardsGrid">
+        <div class="tech-card" data-role-key="compras">
+          <span class="tech-role" data-i18n="p1_role">SUPRIMENTOS &amp; COTAÇÕES</span>
+          <h3 data-i18n="p1_title">Analista de Compras e Suprimentos</h3>
+          <p data-i18n="p1_desc">Compara preços, prazos de entrega e disponibilidade de insumos em vários catálogos de fornecedores ao mesmo tempo, exportando tabelas para embasar negociações e mapas de cotação.</p>
+        </div>
+
+        <div class="tech-card" data-role-key="bi">
+          <span class="tech-role" data-i18n="p2_role">DADOS &amp; ANALYTICS</span>
+          <h3 data-i18n="p2_title">Analista de Dados e Business Intelligence (BI)</h3>
+          <p data-i18n="p2_desc">Coleta indicadores públicos, séries históricas, tabelas de portais e catálogos para alimentar planilhas, bancos de dados e painéis no Power BI sem digitação manual.</p>
+        </div>
+
+        <div class="tech-card" data-role-key="ecommerce">
+          <span class="tech-role" data-i18n="p3_role">VAREJO DIGITAL &amp; MARGEM</span>
+          <h3 data-i18n="p3_title">Especialista de E-commerce e Pricing</h3>
+          <p data-i18n="p3_desc">Monitora diariamente preços, estoque, especificações técnicas e URLs de imagens (via ::attr) de concorrentes para ajustar margens e posicionamento de produtos.</p>
+        </div>
+
+        <div class="tech-card" data-role-key="marketing">
+          <span class="tech-role" data-i18n="p4_role">GROWTH, CONTEÚDO &amp; LEADS</span>
+          <h3 data-i18n="p4_title">Marketing, SEO e Prospecção B2B</h3>
+          <p data-i18n="p4_desc">Extrai títulos, links internos, avaliações de clientes e diretórios públicos de empresas (nome, telefone, e-mail comercial e redes) para auditoria SEO e listas de prospecção.</p>
+        </div>
+
+        <div class="tech-card" data-role-key="rh">
+          <span class="tech-role" data-i18n="p5_role">TALENTOS &amp; MERCADO</span>
+          <h3 data-i18n="p5_title">Analista de RH e Recrutamento</h3>
+          <p data-i18n="p5_desc">Acompanha vagas abertas, faixas salariais, stacks exigidas e benefícios publicados em portais de emprego para mapear tendências de contratação e benchmarking salarial.</p>
+        </div>
+
+        <div class="tech-card" data-role-key="rpa">
+          <span class="tech-role" data-i18n="p6_role">ENGENHARIA &amp; ETL</span>
+          <h3 data-i18n="p6_title">Desenvolvedor de Automação (RPA) e IA</h3>
+          <p data-i18n="p6_desc">Constrói rotinas automatizadas de coleta (ETL) via API REST (/scrape) para integrar dados externos a sistemas internos ou montar bases limpas para agentes e modelos de IA.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tecnologias" class="section reveal">
+    <div class="section-head">
+      <span class="section-kicker" data-i18n="tech_kicker">04. Stack do Projeto</span>
+      <h2 data-i18n="tech_title">Resumo de Todas as Tecnologias Utilizadas</h2>
+      <p class="section-sub" data-i18n="tech_sub">Ferramentas e bibliotecas empregadas no backend, na extração web e na interface.</p>
+    </div>
+
+    <div class="card">
+      <div class="tech-grid">
+        <div class="tech-card">
+          <span class="tech-role" data-i18n="t1_role">Linguagem &amp; Ambiente</span>
+          <h3>Python 3.12 / 3.13 + venv</h3>
+          <p data-i18n="t1_desc">Linguagem base do backend e da extração, executada dentro de ambiente virtual isolado (.venv) no WSL2/Linux.</p>
+        </div>
+        <div class="tech-card">
+          <span class="tech-role" data-i18n="t2_role">API REST &amp; Servidor ASGI</span>
+          <h3>FastAPI + Uvicorn</h3>
+          <p data-i18n="t2_desc">Framework web em Python para rotas POST /scrape, GET /health, /app, /docs e /redoc, servido com Uvicorn.</p>
+        </div>
+        <div class="tech-card">
+          <span class="tech-role" data-i18n="t3_role">Validação de Dados</span>
+          <h3>Pydantic</h3>
+          <p data-i18n="t3_desc">Valida e tipa os dados de entrada e saída da API (como url, css_selector, fields e wait_for_selector).</p>
+        </div>
+        <div class="tech-card">
+          <span class="tech-role" data-i18n="t4_role">Navegador Headless</span>
+          <h3>httpx + Playwright (Chromium)</h3>
+          <p data-i18n="t4_desc">Controla um navegador Chromium em modo headless para carregar páginas que dependem de JavaScript e obter o DOM renderizado.</p>
+        </div>
+        <div class="tech-card">
+          <span class="tech-role" data-i18n="t5_role">Parsing &amp; Seletores</span>
+          <h3>BeautifulSoup4 + lxml</h3>
+          <p data-i18n="t5_desc">Faz o parse do HTML retornado pelo Playwright, aplica seletores CSS ou campos estruturados e monta o JSON.</p>
+        </div>
+        <div class="tech-card">
+          <span class="tech-role" data-i18n="t6_role">Frontend &amp; Templates</span>
+          <h3>Jinja2 + HTML5 + CSS3 + JS</h3>
+          <p data-i18n="t6_desc">Renderiza /app com Jinja2 (exportação JSON, CSV e Excel) e entrega o guia interativo (index.html) com Fetch API.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="arquitetura" class="section reveal">
+    <div class="section-head">
+      <span class="section-kicker" data-i18n="arch_kicker">04. Fluxo de Dados</span>
+      <h2 data-i18n="arch_title">Arquitetura do Sistema</h2>
+    </div>
+    <div class="card">
+      <div class="arch-grid">
+        <div class="arch-box">
+          <span class="arch-tag" data-i18n="a1_tag">CAMADA 1 • FRONTEND</span>
+          <h3 data-i18n="a1_t">Interface Web (/app)</h3>
+          <p data-i18n="a1_d">Recebe URL, seletores, campos e opções de espera/rolagem e dispara Fetch API para POST /scrape.</p>
+        </div>
+        <div class="arch-box">
+          <span class="arch-tag" data-i18n="a2_tag">CAMADA 2 • API REST</span>
+          <h3 data-i18n="a2_t">Backend FastAPI</h3>
+          <p data-i18n="a2_d">Valida o payload com Pydantic em app/main.py e chama a rotina assíncrona do scraper.</p>
+        </div>
+        <div class="arch-box">
+          <span class="arch-tag" data-i18n="a3_tag">CAMADA 3 • RENDERIZAÇÃO</span>
+          <h3 data-i18n="a3_t">Playwright Headless</h3>
+          <p data-i18n="a3_d">Abre o Chromium invisível, aguarda o carregamento do DOM/JS e captura o HTML final da página.</p>
+        </div>
+        <div class="arch-box">
+          <span class="arch-tag" data-i18n="a4_tag">CAMADA 4 • PARSING &amp; SAÍDA</span>
+          <h3 data-i18n="a4_t">BeautifulSoup4 + JSON</h3>
+          <p data-i18n="a4_d">Filtra os elementos ou campos estruturados e retorna JSON para tabela e exportação JSON/CSV/Excel.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pastas" class="section reveal">
+    <div class="section-head">
+      <span class="section-kicker" data-i18n="fol_kicker">05. Organização do Diretório</span>
+      <h2 data-i18n="fol_title">Estrutura de Pastas do Projeto</h2>
+    </div>
+    <div class="card">
+      <div class="tree-grid">
+<pre class="tree"><span class="dir">web-scraper-binotto/</span>
+├── <span class="file">index.html</span>           <span class="note" data-i18n="tree_c1"># Guia interativo e simulador</span>
+├── <span class="file">requirements.txt</span>     <span class="note" data-i18n="tree_c2"># Dependências Python do projeto</span>
+├── <span class="file">.gitignore</span>           <span class="note" data-i18n="tree_c3"># Arquivos ignorados (.venv, etc.)</span>
+└── <span class="dir">app/</span>
+    ├── <span class="file">__init__.py</span>      <span class="note" data-i18n="tree_c4"># Pacote Python</span>
+    ├── <span class="file">main.py</span>          <span class="note" data-i18n="tree_c5"># Rotas FastAPI (/app, /docs, /scrape)</span>
+    ├── <span class="file">scraper_engine.py</span><span class="note" data-i18n="tree_c6"># Motor Playwright + BeautifulSoup4</span>
+    └── <span class="dir">templates/</span>
+        └── <span class="file">scraper.html</span> <span class="note" data-i18n="tree_c7"># Interface da aplicação</span></pre>
+
+        <div class="doc-items">
+          <div class="doc-item">
+            <code>app/main.py</code>
+            <p data-i18n="f1_d">Configura o servidor FastAPI do Web Scraper Binotto, expõe POST /scrape e GET /health, e serve /app e /docs.</p>
+          </div>
+          <div class="doc-item">
+            <code>app/scraper_engine.py</code>
+            <p data-i18n="f2_d">Contém run_scraper, responsável por renderizar a página com Playwright e extrair dados simples ou estruturados com BeautifulSoup4.</p>
+          </div>
+          <div class="doc-item">
+            <code>requirements.txt</code>
+            <p data-i18n="f3_d">Lista as bibliotecas Python usadas pelo projeto (FastAPI, Uvicorn, httpx, Playwright, BeautifulSoup4, lxml, Pydantic, Jinja2 e openpyxl).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="instalacao" class="section reveal">
+    <div class="section-head">
+      <span class="section-kicker" data-i18n="ins_kicker">06. Aba Instalação</span>
+      <h2 data-i18n="ins_title">Do Download do ZIP no GitHub até Rodar o Projeto (Sequência Completa)</h2>
+      <p class="section-sub" data-i18n="ins_sub">Baixe o ZIP no GitHub, extraia no seu computador/WSL2 e rode os comandos em sequência na ordem abaixo.</p>
+    </div>
+
+    <div class="steps-list">
+      <div class="step-box">
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <h3 data-i18n="s1_t">Baixar o ZIP no GitHub, extrair e entrar na pasta do projeto</h3>
+        </div>
+        <p data-i18n="s1_d">No repositório do GitHub, clique em Code &gt; Download ZIP, extraia o arquivo e vá até a pasta do projeto no terminal do WSL2 (ajuste o caminho caso tenha extraído em outro local).</p>
+        <div class="terminal">
+          <div class="term-bar">
+            <div class="term-left">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="term-title">bash (WSL2)</span>
+            </div>
+            <button class="copy-btn" data-copy="cmd-dl-cd" data-i18n="copy_btn">Copiar Comando</button>
+          </div>
+          <div class="term-code" id="cmd-dl-cd">cd ~/Downloads
+unzip -o web_scraper_projeto.zip -d ~/projetos
+cd ~/projetos/web-scraper-binotto
+ls -la</div>
+        </div>
+        <div class="verify-line" data-i18n="s1_v">Verificação: ls -la exibe requirements.txt, app/ e index.html dentro da pasta atual.</div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <h3 data-i18n="s2_t">Passos iniciais no WSL2: corrigir base do sistema e criar/ativar o .venv com Python 3.12</h3>
+        </div>
+        <p data-i18n="s2_d">Instale os headers de desenvolvimento para lxml e use Python 3.12 para evitar conflito com o pydantic-core (PyO3) no Python 3.14, criando e ativando o .venv com source .venv/bin/activate.</p>
+        <div class="terminal">
+          <div class="term-bar">
+            <div class="term-left">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="term-title">bash (WSL2) — .venv</span>
+            </div>
+            <button class="copy-btn" data-copy="cmd-init-venv" data-i18n="copy_btn">Copiar Comando</button>
+          </div>
+          <div class="term-code" id="cmd-init-venv">sudo apt update && sudo apt install -y software-properties-common python3-venv python3-pip libxml2-dev libxslt1-dev zlib1g-dev
+sudo add-apt-repository -y ppa:deadsnakes/ppa
+sudo apt update && sudo apt install -y python3.12 python3.12-venv python3.12-dev
+rm -rf .venv
+python3.12 -m venv .venv
+source .venv/bin/activate
+python --version</div>
+        </div>
+        <div class="verify-line" data-i18n="s2_v">Verificação: o prompt mostra (.venv) e python --version exibe Python 3.12.x.</div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <h3 data-i18n="s3_t">Instalar dependências, Playwright, Chromium e iniciar o servidor</h3>
+        </div>
+        <p data-i18n="s3_d">Com o (.venv) ativo, atualize o pip do ambiente, instale os pacotes do requirements.txt (incluindo jinja2), baixe o Chromium do Playwright, instale as dependências de sistema com sudo e suba o Uvicorn (use deactivate quando quiser sair do .venv).</p>
+        <div class="terminal">
+          <div class="term-bar">
+            <div class="term-left">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="term-title">(.venv) bash (WSL2)</span>
+            </div>
+            <button class="copy-btn" data-copy="cmd-install-run" data-i18n="copy_btn">Copiar Comando</button>
+          </div>
+          <div class="term-code" id="cmd-install-run">python -m pip install --upgrade pip
+pip install -r requirements.txt
+playwright install chromium
+sudo playwright install-deps chromium
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000</div>
+        </div>
+        <div class="verify-line" data-i18n="s3_v">Verificação: o servidor inicia em http://127.0.0.1:8000 e http://127.0.0.1:8000/app abre no navegador.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="erros-wsl2" class="section reveal">
+    <div class="section-head">
+      <span class="section-kicker" data-i18n="err_kicker">07. Aba Erros WSL2</span>
+      <h2 data-i18n="err_title">Problemas Enfrentados no WSL2 e O Que Foi Feito para Resolver</h2>
+      <p class="section-sub" data-i18n="err_sub">Resumo de cada erro ocorrido durante a configuração no WSL2 e o comando exato de correção.</p>
+    </div>
+
+    <div class="trouble-list">
+      <div class="trouble-box">
+        <span class="trouble-badge" data-i18n="e1_b">PROBLEMA 01 • COMANDO PYTHON</span>
+        <h3 data-i18n="e1_t">"Command 'python' not found" no WSL2</h3>
+        <div class="err-snippet">Command 'python' not found, did you mean: command 'python3' from deb python3</div>
+        <p class="trouble-desc" data-i18n="e1_d">No Ubuntu/WSL2, o sistema usa python3 por padrão; ao ativar o .venv com source .venv/bin/activate, o comando python passa a existir no ambiente, e python-is-python3 só é necessário se quiser usar python fora do .venv.</p>
+        <div class="terminal">
+          <div class="term-bar">
+            <div class="term-left">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="term-title">bash</span>
+            </div>
+            <button class="copy-btn" data-copy="fix-w1" data-i18n="copy_btn">Copiar Comando</button>
+          </div>
+          <div class="term-code" id="fix-w1">python3 --version
+# Opcional apenas se quiser 'python' fora do .venv:
+sudo apt update && sudo apt install -y python-is-python3</div>
+        </div>
+        <div class="verify-line" data-i18n="e1_v">Verificação: python3 --version retorna a versão instalada sem erro.</div>
+      </div>
+
+      <div class="trouble-box">
+        <span class="trouble-badge" data-i18n="e2_b">PROBLEMA 02 • COMPILAÇÃO LXML</span>
+        <h3 data-i18n="e2_t">Falha ao compilar lxml por falta de libxml2 e libxslt</h3>
+        <div class="err-snippet">Error: Please make sure the libxml2 and libxslt development packages are installed.</div>
+        <p class="trouble-desc" data-i18n="e2_d">Ao rodar pip install -r requirements.txt, o lxml falhou na compilação porque faltavam os headers C de libxml2 e libxslt no WSL2. Solução: instalar libxml2-dev, libxslt1-dev e zlib1g-dev.</p>
+        <div class="terminal">
+          <div class="term-bar">
+            <div class="term-left">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="term-title">bash</span>
+            </div>
+            <button class="copy-btn" data-copy="fix-w2" data-i18n="copy_btn">Copiar Comando</button>
+          </div>
+          <div class="term-code" id="fix-w2">sudo apt update && sudo apt install -y libxml2-dev libxslt1-dev zlib1g-dev
+pip install -r requirements.txt</div>
+        </div>
+        <div class="verify-line" data-i18n="e2_v">Verificação: pip install -r requirements.txt instala o lxml sem erro de subprocesso.</div>
+      </div>
+
+      <div class="trouble-box">
+        <span class="trouble-badge" data-i18n="e3_b">PROBLEMA 03 • PYTHON 3.14 / PYO3</span>
+        <h3 data-i18n="e3_t">Falha no maturin / PyO3 ao compilar pydantic-core no Python 3.14</h3>
+        <div class="err-snippet">error: the configured Python interpreter version (3.14) is newer than PyO3's maximum supported version (3.13)</div>
+        <p class="trouble-desc" data-i18n="e3_d">O ambiente estava com Python 3.14, que excede o suporte do PyO3 na versão fixada do pydantic-core. Solução: remover o .venv antigo, instalar Python 3.12, recriar o .venv e reinstalar os pacotes.</p>
+        <div class="terminal">
+          <div class="term-bar">
+            <div class="term-left">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="term-title">bash</span>
+            </div>
+            <button class="copy-btn" data-copy="fix-w3" data-i18n="copy_btn">Copiar Comando</button>
+          </div>
+          <div class="term-code" id="fix-w3">deactivate 2>/dev/null || true
+rm -rf .venv
+sudo add-apt-repository -y ppa:deadsnakes/ppa
+sudo apt update && sudo apt install -y python3.12 python3.12-venv python3.12-dev
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip && pip install -r requirements.txt
+playwright install chromium</div>
+        </div>
+        <div class="verify-line" data-i18n="e3_v">Verificação: python --version mostra Python 3.12.x e playwright install chromium conclui sem erros.</div>
+      </div>
+
+      <div class="trouble-box">
+        <span class="trouble-badge" data-i18n="e4_b">PROBLEMA 04 • DEPENDÊNCIAS CHROMIUM</span>
+        <h3 data-i18n="e4_t">BrowserType.launch: Host system is missing dependencies to run browsers</h3>
+        <div class="err-snippet">BrowserType.launch: Host system is missing dependencies to run browsers. Please install them with the following command: sudo playwright install-deps</div>
+        <p class="trouble-desc" data-i18n="e4_d">Ao rodar a extração (por exemplo em https://binootto.github.io/), o Chromium exige bibliotecas do sistema no WSL2 (como libnss3, libnspr4 e libasound2t64). Rode sudo playwright install-deps chromium ou o comando alternativo com apt-get.</p>
+        <div class="terminal">
+          <div class="term-bar">
+            <div class="term-left">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="term-title">bash (WSL2)</span>
+            </div>
+            <button class="copy-btn" data-copy="fix-w4" data-i18n="copy_btn">Copiar Comando</button>
+          </div>
+          <div class="term-code" id="fix-w4">sudo playwright install-deps chromium
+# Alternativa com apt-get:
+sudo apt-get update && sudo apt-get install -y libnss3 libnspr4 libasound2t64
+python -m playwright --version</div>
+        </div>
+        <div class="verify-line" data-i18n="e4_v">Verificação: python -m playwright --version imprime a versão e o POST /scrape conclui sem erro BrowserType.launch.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span data-i18n="footer_txt">Web Scraper Binotto • Guia Completo Single-File em Dark Mode (PT / EN / DE)</span>
+  </footer>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      let currentLang = "pt";
+      let execMode = "sim";
+      let backendOnline = false;
+
+      const i18n = {
+        pt: {
+          html_lang: "pt-BR",
+          nav_sim: "Simulador",
+          nav_use: "Quando Usar",
+          nav_pros: "Profissionais",
+          role_btn_nav: "Qual é a sua profissão?",
+          rf_prompt: "Qual é a sua profissão? Selecione abaixo para ver como usar o scraper na prática:",
+          rf_opt_all: "Todas as profissões (Visão Geral)",
+          rf_open_app: "Abrir no Painel (/app)",
+          nav_tech: "Tecnologias",
+          nav_arch: "Arquitetura",
+          nav_folders: "Pastas",
+          nav_install: "Instalação",
+          nav_errors: "Erros WSL2",
+          hero_pill: "Web Scraper Binotto • Single-File Dark Mode • Simulador & WSL2",
+          hero_title: "Web Scraper Binotto — Guia Completo de Execução",
+          hero_desc: "Simule a extração passo a passo, conheça todas as tecnologias do Web Scraper Binotto, navegue pela arquitetura e pastas e siga a instalação completa do ZIP até o WSL2 funcionando.",
+          sim_kicker: "01. Simulador Interativo",
+          sim_title: "Simular Fluxo de Extração",
+          sim_sub: "Cole ou selecione uma URL de exemplo e veja a animação: Requisição -> Playwright -> Filtro HTML -> JSON gerado.",
+          status_static: "Modo Estático (Preview / GitHub Pages) — Simulação local pronta",
+          status_online: "Backend FastAPI conectado (localhost:8000) — Modo Real disponível",
+          mode_sim: "Simulado",
+          mode_real: "API Real (/scrape)",
+          sim_url_label: "URL de Exemplo",
+          sim_sel_label: "Seletor CSS",
+          opt_quotes: ".quote .text (Citações)",
+          opt_books: ".product_pod h3 a (Livros)",
+          opt_auto: "Extração automática (h1-h3, p, a)",
+          sim_btn: "Simular Extração",
+          run_real_btn: "Executar Extração Real",
+          pipe_1_t: "1. Requisição",
+          pipe_1_d: "POST /scrape recebe a URL",
+          pipe_2_t: "2. Playwright",
+          pipe_2_d: "Chromium renderiza JS e DOM",
+          pipe_3_t: "3. Filtro HTML",
+          pipe_3_d: "BeautifulSoup4 aplica seletor",
+          pipe_4_t: "4. JSON Gerado",
+          pipe_4_d: "Dados estruturados prontos",
+          pending: "Pendente",
+          running: "Rodando...",
+          done_labels: ["HTTP 200 OK", "DOM carregado", "Elementos filtrados", "JSON gerado"],
+          tab_table: "Tabela",
+          th_content: "Conteúdo Extraído",
+          td_empty: "Execute a simulação para preencher a tabela.",
+          copy_json: "Copiar JSON",
+          copy_btn: "Copiar Comando",
+          copied_btn: "Copiado!",
+          use_kicker: "02. Guia Prático • Quando Usar",
+          use_title: "Para Que um Web Scraper é Útil (e Quando Não Usar)",
+          use_sub: "Entenda onde a extração automatizada economiza horas de trabalho manual e em quais cenários ela não é a ferramenta adequada.",
+          use_good_badge: "ONDE É ÚTIL • CASOS IDEAIS",
+          use_good_title: "Cenários em que o Web Scraper Brilha",
+          ug1_t: "1. Monitoramento de Preços e Catálogos",
+          ug1_d: "Acompanhar variações de preços, estoque, especificações de produtos ou ofertas em e-commerces públicos sem precisar abrir página por página manualmente.",
+          ug2_t: "2. Coleta de Dados Públicos sem API Oficial",
+          ug2_d: "Extrair tabelas, editais, diários oficiais, vagas de emprego, indicadores ou portais governamentais que exibem informações no HTML mas não oferecem API REST ou exportação direta.",
+          ug3_t: "3. Consolidação de Listas, Links e Notícias",
+          ug3_d: "Reunir manchetes, artigos, citações, repositórios ou diretórios públicos espalhados em várias páginas em um único arquivo estruturado (JSON, CSV ou Excel).",
+          ug4_t: "4. Páginas Dinâmicas Renderizadas via JavaScript",
+          ug4_d: "Com Playwright + Chromium headless, o scraper aguarda requisições assíncronas (SPA, React, Vue) e rola a página antes de capturar o DOM final.",
+          ug5_t: "5. Auditoria de SEO, Links Quebrados e Conteúdo",
+          ug5_d: "Verificar títulos, meta tags, cabeçalhos (h1–h3) e URLs internas do seu próprio site ou portfólio de forma automatizada.",
+          use_bad_badge: "ONDE NÃO É ÚTIL • EVITE USAR",
+          use_bad_title: "Cenários em que Não Vale a Pena ou Não Deve Ser Usado",
+          ub1_t: "1. Quando Já Existe API Oficial ou Download Direto",
+          ub1_d: "Se o serviço oferece API REST/GraphQL oficial ou arquivo CSV/JSON pronto para download, usar API é muito mais rápido, estável e não quebra quando o layout HTML muda.",
+          ub2_t: "2. Conteúdo Protegido por Login, Paywall ou Dados Privados",
+          ub2_d: "Não deve ser usado para burlar autenticação, áreas restritas de clientes, dados pessoais sensíveis (LGPD) ou conteúdos pagos sem autorização.",
+          ub3_t: "3. Sites com Bloqueio Severo Anti-Bot / CAPTCHA / WAF",
+          ub3_d: "Portais protegidos por Cloudflare Turnstile, reCAPTCHA avançado ou bloqueio agressivo de IP exigem soluções corporativas específicas e tornam o scraping simples inviável.",
+          ub4_t: "4. Coleta Pontual de Poucos Itens (1 ou 2 Páginas)",
+          ub4_d: "Se você precisa copiar apenas uma tabela pequena uma única vez, copiar e colar manualmente leva segundos — configurar seletores CSS não compensa o tempo.",
+          ub5_t: "5. Dados em Tempo Real de Altíssima Frequência ou Layouts Caóticos",
+          ub5_d: "Cotações segundo a segundo (bolsa/cripto) pedem WebSockets/APIs dedicadas, e páginas sem padrão estrutural geram dados sujos e manutenção constante.",
+          pros_kicker: "03. Perfis & Aplicações • Quem Usa",
+          pros_title: "Para Quais Profissionais Este Sistema é Útil (e Como Eles Usam)",
+          pros_sub: "Veja como diferentes áreas transformam páginas web desorganizadas em planilhas CSV/Excel e bases prontas para decisão.",
+          p1_role: "SUPRIMENTOS & COTAÇÕES",
+          p1_title: "Analista de Compras e Suprimentos",
+          p1_desc: "Compara preços, prazos de entrega e disponibilidade de insumos em vários catálogos de fornecedores ao mesmo tempo, exportando tabelas para embasar negociações e mapas de cotação.",
+          p2_role: "DADOS & ANALYTICS",
+          p2_title: "Analista de Dados e Business Intelligence (BI)",
+          p2_desc: "Coleta indicadores públicos, séries históricas, tabelas de portais e catálogos para alimentar planilhas, bancos de dados e painéis no Power BI sem digitação manual.",
+          p3_role: "VAREJO DIGITAL & MARGEM",
+          p3_title: "Especialista de E-commerce e Pricing",
+          p3_desc: "Monitora diariamente preços, estoque, especificações técnicas e URLs de imagens (via ::attr) de concorrentes para ajustar margens e posicionamento de produtos.",
+          p4_role: "GROWTH, CONTEÚDO & LEADS",
+          p4_title: "Marketing, SEO e Prospecção B2B",
+          p4_desc: "Extrai títulos, links internos, avaliações de clientes e diretórios públicos de empresas (nome, telefone, e-mail comercial e redes) para auditoria SEO e listas de prospecção.",
+          p5_role: "TALENTOS & MERCADO",
+          p5_title: "Analista de RH e Recrutamento",
+          p5_desc: "Acompanha vagas abertas, faixas salariais, stacks exigidas e benefícios publicados em portais de emprego para mapear tendências de contratação e benchmarking salarial.",
+          p6_role: "ENGENHARIA & ETL",
+          p6_title: "Desenvolvedor de Automação (RPA) e IA",
+          p6_desc: "Constrói rotinas automatizadas de coleta (ETL) via API REST (/scrape) para integrar dados externos a sistemas internos ou montar bases limpas para agentes e modelos de IA.",
+          tech_kicker: "04. Stack do Projeto",
+          tech_title: "Resumo de Todas as Tecnologias Utilizadas",
+          tech_sub: "Ferramentas e bibliotecas empregadas no backend, na extração web e na interface.",
+          t1_role: "Linguagem & Ambiente",
+          t1_desc: "Linguagem base do backend e da extração, executada dentro de ambiente virtual isolado (.venv) no WSL2/Linux.",
+          t2_role: "API REST & Servidor ASGI",
+          t2_desc: "Framework web em Python para rotas POST /scrape, GET /health, /app, /docs e /redoc, servido com Uvicorn.",
+          t3_role: "Validação de Dados",
+          t3_desc: "Valida e tipa os dados de entrada e saída da API (como url, css_selector, fields e wait_for_selector).",
+          t4_role: "Navegador Headless",
+          t4_desc: "Controla um navegador Chromium em modo headless para carregar páginas que dependem de JavaScript e obter o DOM renderizado.",
+          t5_role: "Parsing & Seletores",
+          t5_desc: "Faz o parse do HTML retornado pelo Playwright, aplica seletores CSS ou campos estruturados e monta o JSON.",
+          t6_role: "Frontend & Templates",
+          t6_desc: "Renderiza /app com Jinja2 (exportação JSON, CSV e Excel) e entrega o guia interativo (index.html) com Fetch API.",
+          arch_kicker: "04. Fluxo de Dados",
+          arch_title: "Arquitetura do Sistema",
+          a1_tag: "CAMADA 1 • FRONTEND",
+          a1_t: "Interface Web (/app)",
+          a1_d: "Recebe URL, seletores, campos e opções de espera/rolagem e dispara Fetch API para POST /scrape.",
+          a2_tag: "CAMADA 2 • API REST",
+          a2_t: "Backend FastAPI",
+          a2_d: "Valida o payload com Pydantic em app/main.py e chama a rotina assíncrona do scraper.",
+          a3_tag: "CAMADA 3 • RENDERIZAÇÃO",
+          a3_t: "Playwright Headless",
+          a3_d: "Abre o Chromium invisível, aguarda o carregamento do DOM/JS e captura o HTML final da página.",
+          a4_tag: "CAMADA 4 • PARSING & SAÍDA",
+          a4_t: "BeautifulSoup4 + JSON",
+          a4_d: "Filtra os elementos ou campos estruturados e retorna JSON para tabela e exportação JSON/CSV/Excel.",
+          fol_kicker: "05. Organização do Diretório",
+          fol_title: "Estrutura de Pastas do Projeto",
+          tree_c1: "# Guia interativo e simulador",
+          tree_c2: "# Dependências Python do projeto",
+          tree_c3: "# Arquivos ignorados (.venv, etc.)",
+          tree_c4: "# Pacote Python",
+          tree_c5: "# Rotas FastAPI (/app, /docs, /scrape)",
+          tree_c6: "# Motor Playwright + BeautifulSoup4",
+          tree_c7: "# Interface da aplicação",
+          f1_d: "Configura o servidor FastAPI do Web Scraper Binotto, expõe POST /scrape e GET /health, e serve /app e /docs.",
+          f2_d: "Contém run_scraper, responsável por renderizar a página com Playwright e extrair dados simples ou estruturados com BeautifulSoup4.",
+          f3_d: "Lista as bibliotecas Python usadas pelo projeto (FastAPI, Uvicorn, httpx, Playwright, BeautifulSoup4, lxml, Pydantic, Jinja2 e openpyxl).",
+          ins_kicker: "06. Aba Instalação",
+          ins_title: "Do Download do ZIP no GitHub até Rodar o Projeto (Sequência Completa)",
+          ins_sub: "Baixe o ZIP no GitHub, extraia no seu computador/WSL2 e rode os comandos em sequência na ordem abaixo.",
+          s1_t: "Baixar o ZIP no GitHub, extrair e entrar na pasta do projeto",
+          s1_d: "No repositório do GitHub, clique em Code > Download ZIP, extraia o arquivo e vá até a pasta do projeto no terminal do WSL2 (ajuste o caminho caso tenha extraído em outro local).",
+          s1_v: "Verificação: ls -la exibe requirements.txt, app/ e index.html dentro da pasta atual.",
+          s2_t: "Passos iniciais no WSL2: corrigir base do sistema e criar/ativar o .venv com Python 3.12",
+          s2_d: "Instale os headers de desenvolvimento para lxml e use Python 3.12 para evitar conflito com o pydantic-core (PyO3) no Python 3.14, criando e ativando o .venv com source .venv/bin/activate.",
+          s2_v: "Verificação: o prompt mostra (.venv) e python --version exibe Python 3.12.x.",
+          s3_t: "Instalar dependências, Playwright, Chromium e iniciar o servidor",
+          s3_d: "Com o (.venv) ativo, atualize o pip do ambiente, instale os pacotes do requirements.txt (incluindo jinja2), baixe o Chromium do Playwright, instale as dependências de sistema com sudo e suba o Uvicorn (use deactivate quando quiser sair do .venv).",
+          s3_v: "Verificação: o servidor inicia em http://127.0.0.1:8000 e http://127.0.0.1:8000/app abre no navegador.",
+          err_kicker: "07. Aba Erros WSL2",
+          err_title: "Problemas Enfrentados no WSL2 e O Que Foi Feito para Resolver",
+          err_sub: "Resumo de cada erro ocorrido durante a configuração no WSL2 e o comando exato de correção.",
+          e1_b: "PROBLEMA 01 • COMANDO PYTHON",
+          e1_t: "\"Command 'python' not found\" no WSL2",
+          e1_d: "No Ubuntu/WSL2, o sistema usa python3 por padrão; ao ativar o .venv com source .venv/bin/activate, o comando python passa a existir no ambiente, e python-is-python3 só é necessário se quiser usar python fora do .venv.",
+          e1_v: "Verificação: python3 --version retorna a versão instalada sem erro.",
+          e2_b: "PROBLEMA 02 • COMPILAÇÃO LXML",
+          e2_t: "Falha ao compilar lxml por falta de libxml2 e libxslt",
+          e2_d: "Ao rodar pip install -r requirements.txt, o lxml falhou na compilação porque faltavam os headers C de libxml2 e libxslt no WSL2. Solução: instalar libxml2-dev, libxslt1-dev e zlib1g-dev.",
+          e2_v: "Verificação: pip install -r requirements.txt instala o lxml sem erro de subprocesso.",
+          e3_b: "PROBLEMA 03 • PYTHON 3.14 / PYO3",
+          e3_t: "Falha no maturin / PyO3 ao compilar pydantic-core no Python 3.14",
+          e3_d: "O ambiente estava com Python 3.14, que excede o suporte do PyO3 na versão fixada do pydantic-core. Solução: remover o .venv antigo, instalar Python 3.12, recriar o .venv e reinstalar os pacotes.",
+          e3_v: "Verificação: python --version mostra Python 3.12.x e playwright install chromium conclui sem erros.",
+          e4_b: "PROBLEMA 04 • DEPENDÊNCIAS CHROMIUM",
+          e4_t: "BrowserType.launch: Host system is missing dependencies to run browsers",
+          e4_d: "Ao rodar a extração (por exemplo em https://binootto.github.io/), o Chromium exige bibliotecas do sistema no WSL2 (como libnss3, libnspr4 e libasound2t64). Rode sudo playwright install-deps chromium ou o comando alternativo com apt-get.",
+          e4_v: "Verificação: python -m playwright --version imprime a versão e o POST /scrape conclui sem erro BrowserType.launch.",
+          footer_txt: "Web Scraper Binotto • Guia Completo Single-File em Dark Mode (PT / EN / DE)"
+        },
+        en: {
+          html_lang: "en",
+          nav_sim: "Simulator",
+          nav_use: "When to Use",
+          nav_pros: "Professionals",
+          role_btn_nav: "What is your profession?",
+          rf_prompt: "What is your profession? Select below to see how to use the scraper in practice:",
+          rf_opt_all: "All professions (Overview)",
+          rf_open_app: "Open in Panel (/app)",
+          nav_tech: "Technologies",
+          nav_arch: "Architecture",
+          nav_folders: "Folders",
+          nav_install: "Installation",
+          nav_errors: "WSL2 Issues",
+          hero_pill: "Web Scraper Binotto • Single-File Dark Mode • Simulator & WSL2",
+          hero_title: "Web Scraper Binotto — Complete Setup & Execution Guide",
+          hero_desc: "Simulate the extraction pipeline step by step, review every technology used in Web Scraper Binotto, explore the architecture and folders, and follow the full setup from GitHub ZIP to WSL2.",
+          sim_kicker: "01. Interactive Simulator",
+          sim_title: "Simulate Scraping Pipeline",
+          sim_sub: "Paste or pick a sample URL and watch the step-by-step animation: Request -> Playwright -> HTML Filter -> JSON Output.",
+          status_static: "Static Mode (Preview / GitHub Pages) — Local simulation ready",
+          status_online: "FastAPI Backend connected (localhost:8000) — Live mode available",
+          mode_sim: "Simulated",
+          mode_real: "Live API (/scrape)",
+          sim_url_label: "Sample URL",
+          sim_sel_label: "CSS Selector",
+          opt_quotes: ".quote .text (Quotes)",
+          opt_books: ".product_pod h3 a (Books)",
+          opt_auto: "Auto extraction (h1-h3, p, a)",
+          sim_btn: "Simulate Extraction",
+          run_real_btn: "Run Live Extraction",
+          pipe_1_t: "1. Request",
+          pipe_1_d: "POST /scrape receives URL",
+          pipe_2_t: "2. Playwright",
+          pipe_2_d: "Chromium renders JS & DOM",
+          pipe_3_t: "3. HTML Filter",
+          pipe_3_d: "BeautifulSoup4 applies selector",
+          pipe_4_t: "4. JSON Generated",
+          pipe_4_d: "Structured output ready",
+          pending: "Pending",
+          running: "Running...",
+          done_labels: ["HTTP 200 OK", "DOM loaded", "Elements filtered", "JSON generated"],
+          tab_table: "Table",
+          th_content: "Extracted Content",
+          td_empty: "Run the simulation to populate the table.",
+          copy_json: "Copy JSON",
+          copy_btn: "Copy Command",
+          copied_btn: "Copied!",
+          use_kicker: "02. Practical Guide • When to Use",
+          use_title: "What a Web Scraper Is Useful For (and When Not to Use It)",
+          use_sub: "Understand where automated extraction saves hours of manual work and when it is not the right tool.",
+          use_good_badge: "WHERE IT IS USEFUL • IDEAL CASES",
+          use_good_title: "Scenarios Where a Web Scraper Shines",
+          ug1_t: "1. Price & Catalog Monitoring",
+          ug1_d: "Track price changes, stock availability, product specs, or offers across public e-commerce pages without opening each page manually.",
+          ug2_t: "2. Collecting Public Data Without an Official API",
+          ug2_d: "Extract tables, public notices, job boards, indicators, or government portals that display data in HTML without offering a REST API or direct export.",
+          ug3_t: "3. Consolidating Lists, Links & News",
+          ug3_d: "Aggregate headlines, articles, quotes, repositories, or public directories spread across multiple pages into a single structured file (JSON, CSV, or Excel).",
+          ug4_t: "4. Dynamic Pages Rendered via JavaScript",
+          ug4_d: "With Playwright + headless Chromium, the scraper waits for async requests (SPA, React, Vue) and scrolls the page before capturing the final DOM.",
+          ug5_t: "5. SEO, Broken Link & Content Audits",
+          ug5_d: "Automatically check titles, meta tags, headings (h1–h3), and internal URLs across your own website or portfolio.",
+          use_bad_badge: "WHERE IT IS NOT USEFUL • AVOID USING",
+          use_bad_title: "Scenarios Where It Is Not Worth It or Should Not Be Used",
+          ub1_t: "1. When an Official API or Direct Download Already Exists",
+          ub1_d: "If the service provides an official REST/GraphQL API or ready-made CSV/JSON download, using the API is faster, more reliable, and won't break on HTML layout changes.",
+          ub2_t: "2. Content Behind Logins, Paywalls, or Private Data",
+          ub2_d: "Should not be used to bypass authentication, restricted customer portals, sensitive personal data (GDPR/LGPD), or paid content without authorization.",
+          ub3_t: "3. Sites with Heavy Anti-Bot / CAPTCHA / WAF Protection",
+          ub3_d: "Portals guarded by Cloudflare Turnstile, advanced reCAPTCHA, or aggressive IP blocks require specialized enterprise setups and make simple scraping impractical.",
+          ub4_t: "4. One-Off Collection of a Few Items (1–2 Pages)",
+          ub4_d: "If you only need to copy a small table once, manual copy-paste takes seconds — configuring CSS selectors isn't worth the setup time.",
+          ub5_t: "5. Ultra-High-Frequency Real-Time Data or Chaotic Layouts",
+          ub5_d: "Tick-by-tick market quotes (stocks/crypto) call for dedicated WebSockets/APIs, and pages with no consistent HTML structure produce messy data and constant maintenance.",
+          pros_kicker: "03. Roles & Use Cases • Who Benefits",
+          pros_title: "Which Professionals Benefit From This System (and How They Use It)",
+          pros_sub: "See how different teams turn unstructured web pages into clean CSV/Excel spreadsheets and decision-ready datasets.",
+          p1_role: "PROCUREMENT & QUOTES",
+          p1_title: "Purchasing & Supply Chain Analyst",
+          p1_desc: "Compares prices, lead times, and stock availability across multiple supplier catalogs at once, exporting spreadsheets to support quotes and vendor negotiations.",
+          p2_role: "DATA & ANALYTICS",
+          p2_title: "Data & Business Intelligence (BI) Analyst",
+          p2_desc: "Collects public indicators, historical series, portal tables, and catalogs to feed spreadsheets, databases, and Power BI dashboards without manual copy-pasting.",
+          p3_role: "DIGITAL RETAIL & MARGINS",
+          p3_title: "E-commerce & Pricing Specialist",
+          p3_desc: "Tracks competitor prices, inventory, technical specs, and image URLs (via ::attr) daily to adjust profit margins and product positioning.",
+          p4_role: "GROWTH, CONTENT & LEADS",
+          p4_title: "Marketing, SEO & B2B Prospecting",
+          p4_desc: "Extracts headings, internal links, customer reviews, and public business directories (name, phone, business email, social links) for SEO audits and lead lists.",
+          p5_role: "TALENT & MARKET",
+          p5_title: "HR & Recruitment Analyst",
+          p5_desc: "Monitors open roles, salary ranges, required tech stacks, and benefits across job boards to map hiring trends and salary benchmarks.",
+          p6_role: "ENGINEERING & ETL",
+          p6_title: "Automation (RPA) & AI Developer",
+          p6_desc: "Builds automated ETL ingestion pipelines via the REST API (/scrape) to feed external web data into internal systems or clean datasets for AI agents.",
+          tech_kicker: "03. Project Tech Stack",
+          tech_title: "Summary of All Technologies Used",
+          tech_sub: "Tools and libraries powering the backend, web extraction engine, and frontend interface.",
+          t1_role: "Language & Environment",
+          t1_desc: "Core backend and scraping language running inside an isolated virtual environment (.venv) on WSL2/Linux.",
+          t2_role: "REST API & ASGI Server",
+          t2_desc: "Python web framework exposing POST /scrape, GET /health, /app, /docs, and /redoc, served with Uvicorn.",
+          t3_role: "Data Validation",
+          t3_desc: "Validates and types API request and response payloads (such as url, css_selector, fields, and wait_for_selector).",
+          t4_role: "Headless Browser",
+          t4_desc: "Controls a headless Chromium browser to load JavaScript-heavy pages and capture the rendered DOM.",
+          t5_role: "Parsing & Selectors",
+          t5_desc: "Parses the HTML returned by Playwright, applies CSS selectors or structured fields, and builds JSON.",
+          t6_role: "Frontend & Templates",
+          t6_desc: "Renders /app with Jinja2 (JSON, CSV, and Excel export) and serves the interactive guide (index.html) using Fetch API.",
+          arch_kicker: "04. Data Flow",
+          arch_title: "System Architecture",
+          a1_tag: "LAYER 1 • FRONTEND",
+          a1_t: "Web Interface (/app)",
+          a1_d: "Accepts URL, selectors, fields, and wait/scroll options and sends a Fetch API request to POST /scrape.",
+          a2_tag: "LAYER 2 • REST API",
+          a2_t: "FastAPI Backend",
+          a2_d: "Validates the payload with Pydantic in app/main.py and triggers the async scraper engine.",
+          a3_tag: "LAYER 3 • RENDERING",
+          a3_t: "Playwright Headless",
+          a3_d: "Launches headless Chromium, waits for DOM/JS execution, and captures the final page HTML.",
+          a4_tag: "LAYER 4 • PARSING & OUTPUT",
+          a4_t: "BeautifulSoup4 + JSON",
+          a4_d: "Filters elements or structured fields and returns JSON for table view and JSON/CSV/Excel export.",
+          fol_kicker: "05. Directory Layout",
+          fol_title: "Project Folder Structure",
+          tree_c1: "# Interactive guide and simulator",
+          tree_c2: "# Project Python dependencies",
+          tree_c3: "# Ignored files (.venv, etc.)",
+          tree_c4: "# Python package",
+          tree_c5: "# FastAPI routes (/app, /docs, /scrape)",
+          tree_c6: "# Playwright + BeautifulSoup4 engine",
+          tree_c7: "# Application interface",
+          f1_d: "Configures the Web Scraper Binotto FastAPI server, exposes POST /scrape and GET /health, and serves /app and /docs.",
+          f2_d: "Contains run_scraper, responsible for rendering pages with Playwright and extracting simple or structured data with BeautifulSoup4.",
+          f3_d: "Lists the Python packages required by the project (FastAPI, Uvicorn, httpx, Playwright, BeautifulSoup4, lxml, Pydantic, Jinja2, and openpyxl).",
+          ins_kicker: "07. Installation Tab",
+          ins_title: "From GitHub ZIP Download to Running the App (Full Sequence)",
+          ins_sub: "Download the ZIP from GitHub, extract it on your machine/WSL2, and run these commands in order.",
+          s1_t: "Download the ZIP on GitHub, extract it, and enter the project directory",
+          s1_d: "On the GitHub repository, click Code > Download ZIP, extract the archive, and navigate into the project folder in your WSL2 terminal.",
+          s1_v: "Verification: ls -la shows requirements.txt, app/, and index.html in the current folder.",
+          s2_t: "Initial WSL2 setup: install system headers and create/activate .venv with Python 3.12",
+          s2_d: "Install C development headers for lxml and use Python 3.12 to avoid pydantic-core (PyO3) build failures on Python 3.14, then create and activate .venv with source .venv/bin/activate.",
+          s2_v: "Verification: the prompt shows (.venv) and python --version outputs Python 3.12.x.",
+          s3_t: "Install dependencies, Playwright Chromium, and start the server",
+          s3_d: "With (.venv) active, upgrade pip inside the environment, install requirements.txt (including jinja2), download Playwright Chromium, install WSL2 browser OS dependencies with sudo, and start Uvicorn (run deactivate when you want to exit .venv).",
+          s3_v: "Verification: the server starts at http://127.0.0.1:8000 and http://127.0.0.1:8000/app loads in your browser.",
+          err_kicker: "08. WSL2 Issues Tab",
+          err_title: "Issues Encountered on WSL2 and How They Were Resolved",
+          err_sub: "Summary of each error hit during WSL2 setup and the exact commands used to fix it.",
+          e1_b: "ISSUE 01 • PYTHON COMMAND",
+          e1_t: "\"Command 'python' not found\" on WSL2",
+          e1_d: "On Ubuntu/WSL2, the default binary is python3; activating .venv with source .venv/bin/activate provides python inside the environment, and python-is-python3 is only needed if you want python outside .venv.",
+          e1_v: "Verification: python3 --version prints the installed version without error.",
+          e2_b: "ISSUE 02 • LXML COMPILATION",
+          e2_t: "Failed building lxml wheel due to missing libxml2 and libxslt",
+          e2_d: "Running pip install -r requirements.txt failed to build lxml because libxml2 and libxslt C headers were missing on WSL2. Fix: install libxml2-dev, libxslt1-dev, and zlib1g-dev.",
+          e2_v: "Verification: pip install -r requirements.txt installs lxml without subprocess errors.",
+          e3_b: "ISSUE 03 • PYTHON 3.14 / PYO3",
+          e3_t: "maturin / PyO3 build failure for pydantic-core on Python 3.14",
+          e3_d: "The environment defaulted to Python 3.14, exceeding PyO3's max supported version in the pinned pydantic-core. Fix: remove the old .venv, install Python 3.12, recreate .venv, and reinstall packages.",
+          e3_v: "Verification: python --version shows Python 3.12.x and playwright install chromium succeeds.",
+          e4_b: "ISSUE 04 • CHROMIUM DEPENDENCIES",
+          e4_t: "BrowserType.launch: Host system is missing dependencies to run browsers",
+          e4_d: "When running extraction (for example on https://binootto.github.io/), Chromium requires OS libraries on WSL2 (such as libnss3, libnspr4, and libasound2t64). Run sudo playwright install-deps chromium or the alternative apt-get command.",
+          e4_v: "Verification: python -m playwright --version prints the version and POST /scrape completes without BrowserType.launch errors.",
+          footer_txt: "Web Scraper Binotto • Single-File Dark Mode Guide (PT / EN / DE)"
+        },
+        de: {
+          html_lang: "de",
+          nav_sim: "Simulator",
+          nav_use: "Einsatzgebiete",
+          nav_pros: "Berufsgruppen",
+          role_btn_nav: "Was ist Ihr Beruf?",
+          rf_prompt: "Was ist Ihr Beruf? Wählen Sie unten aus, wie Sie den Scraper praktisch nutzen können:",
+          rf_opt_all: "Alle Berufsgruppen (Übersicht)",
+          rf_open_app: "Im Panel öffnen (/app)",
+          nav_tech: "Technologien",
+          nav_arch: "Architektur",
+          nav_folders: "Ordner",
+          nav_install: "Installation",
+          nav_errors: "WSL2-Fehler",
+          hero_pill: "Web Scraper Binotto • Single-File Dark Mode • Simulator & WSL2",
+          hero_title: "Web Scraper Binotto — Vollständige Installations- & Ausführungsanleitung",
+          hero_desc: "Simulieren Sie den Extraktionsablauf Schritt für Schritt, entdecken Sie alle Technologien von Web Scraper Binotto, prüfen Sie Architektur und Ordnerstruktur und folgen Sie der kompletten Einrichtung vom GitHub-ZIP bis zum WSL2.",
+          sim_kicker: "01. Interaktiver Simulator",
+          sim_title: "Extraktionsablauf Simulieren",
+          sim_sub: "Beispiel-URL eingeben oder auswählen und die Animation verfolgen: Anfrage -> Playwright -> HTML-Filter -> JSON erzeugt.",
+          status_static: "Statischer Modus (Preview / GitHub Pages) — Lokale Simulation bereit",
+          status_online: "FastAPI-Backend verbunden (localhost:8000) — Live-Modus verfügbar",
+          mode_sim: "Simuliert",
+          mode_real: "Live-API (/scrape)",
+          sim_url_label: "Beispiel-URL",
+          sim_sel_label: "CSS-Selektor",
+          opt_quotes: ".quote .text (Zitate)",
+          opt_books: ".product_pod h3 a (Bücher)",
+          opt_auto: "Automatische Extraktion (h1-h3, p, a)",
+          sim_btn: "Extraktion Simulieren",
+          run_real_btn: "Live-Extraktion Starten",
+          pipe_1_t: "1. Anfrage",
+          pipe_1_d: "POST /scrape empfängt URL",
+          pipe_2_t: "2. Playwright",
+          pipe_2_d: "Chromium rendert JS & DOM",
+          pipe_3_t: "3. HTML-Filter",
+          pipe_3_d: "BeautifulSoup4 filtert DOM",
+          pipe_4_t: "4. JSON Erzeugt",
+          pipe_4_d: "Strukturierte Daten bereit",
+          pending: "Wartend",
+          running: "Läuft...",
+          done_labels: ["HTTP 200 OK", "DOM geladen", "Elemente gefiltert", "JSON erzeugt"],
+          tab_table: "Tabelle",
+          th_content: "Extrahierter Inhalt",
+          td_empty: "Starten Sie die Simulation, um die Tabelle zu füllen.",
+          copy_json: "JSON Kopieren",
+          copy_btn: "Befehl Kopieren",
+          copied_btn: "Kopiert!",
+          use_kicker: "02. Praxisleitfaden • Einsatzgebiete",
+          use_title: "Wofür ein Web Scraper Nützlich Ist (und Wann Nicht)",
+          use_sub: "Erfahren Sie, wo automatisierte Extraktion Stunden manueller Arbeit spart und in welchen Szenarien sie nicht das richtige Werkzeug ist.",
+          use_good_badge: "WO ER NÜTZLICH IST • IDEALE FÄLLE",
+          use_good_title: "Szenarien, in Denen ein Web Scraper Glänzt",
+          ug1_t: "1. Preis- und Katalogüberwachung",
+          ug1_d: "Preisänderungen, Lagerbestände, Produktspezifikationen oder Angebote in öffentlichen Online-Shops verfolgen, ohne jede Seite manuell zu öffnen.",
+          ug2_t: "2. Öffentliche Daten Ohne Offizielle API Sammeln",
+          ug2_d: "Tabellen, Ausschreibungen, Stellenanzeigen, Kennzahlen oder Behördenportale auslesen, die Daten im HTML anzeigen, aber keine REST-API oder direkten Export bieten.",
+          ug3_t: "3. Listen, Links und Nachrichten Konsolidieren",
+          ug3_d: "Schlagzeilen, Artikel, Zitate, Repositories oder öffentliche Verzeichnisse über mehrere Seiten hinweg in einer strukturierten Datei (JSON, CSV oder Excel) bündeln.",
+          ug4_t: "4. Dynamische Seiten mit JavaScript-Rendering",
+          ug4_d: "Mit Playwright + Headless-Chromium wartet der Scraper auf asynchrone Anfragen (SPA, React, Vue) und scrollt die Seite vor dem Erfassen des fertigen DOMs.",
+          ug5_t: "5. SEO-, Link- und Inhalts-Audits",
+          ug5_d: "Titel, Meta-Tags, Überschriften (h1–h3) und interne URLs der eigenen Website oder des Portfolios automatisiert prüfen.",
+          use_bad_badge: "WO ER NICHT NÜTZLICH IST • VERMEIDEN",
+          use_bad_title: "Szenarien, in Denen Er Sich Nicht Lohnt oder Nicht Genutzt Werden Sollte",
+          ub1_t: "1. Wenn Bereits eine Offizielle API oder ein Direkter Download Existiert",
+          ub1_d: "Bietet ein Dienst eine offizielle REST-/GraphQL-API oder einen fertigen CSV-/JSON-Download, ist die API deutlich schneller, stabiler und unempfindlich gegenüber HTML-Änderungen.",
+          ub2_t: "2. Inhalte Hinter Login, Paywall oder Private Daten",
+          ub2_d: "Darf nicht verwendet werden, um Authentifizierung, geschützte Kundenbereiche, sensible personenbezogene Daten (DSGVO) oder kostenpflichtige Inhalte unbefugt zu umgehen.",
+          ub3_t: "3. Websites mit Starkem Anti-Bot- / CAPTCHA- / WAF-Schutz",
+          ub3_d: "Portale mit Cloudflare Turnstile, komplexem reCAPTCHA oder aggressiven IP-Sperren erfordern spezielle Enterprise-Lösungen und machen einfaches Scraping unpraktikabel.",
+          ub4_t: "4. Einmalige Erfassung Weniger Einträge (1–2 Seiten)",
+          ub4_d: "Wenn nur einmalig eine kleine Tabelle kopiert werden muss, dauert manuelles Kopieren Sekunden – das Einrichten von CSS-Selektoren lohnt sich hier nicht.",
+          ub5_t: "5. Echtzeitdaten mit Höchster Frequenz oder Chaotische Layouts",
+          ub5_d: "Sekundengenaue Börsen- oder Kryptokurse erfordern WebSockets/APIs, und Seiten ohne einheitliche HTML-Struktur liefern unsaubere Daten und hohen Wartungsaufwand.",
+          pros_kicker: "03. Berufsgruppen & Praxis • Zielgruppen",
+          pros_title: "Für Welche Fachkräfte Dieses System Nützlich Ist (und Wofür Sie Es Nutzen)",
+          pros_sub: "Erfahren Sie, wie verschiedene Fachbereiche unstrukturierte Webseiten in saubere CSV-/Excel-Tabellen und verwertbare Datenbasen verwandeln.",
+          p1_role: "EINKAUF & BESCHAFFUNG",
+          p1_title: "Einkaufs- und Beschaffungsanalyst",
+          p1_desc: "Vergleicht Preise, Lieferzeiten und Verfügbarkeiten in mehreren Lieferantenkatalogen gleichzeitig und exportiert Tabellen für Angebotsvergleiche und Verhandlungen.",
+          p2_role: "DATEN & ANALYTICS",
+          p2_title: "Daten- und Business-Intelligence-(BI)-Analyst",
+          p2_desc: "Sammelt öffentliche Kennzahlen, Zeitreihen, Portaltabellen und Kataloge, um Tabellenkalkulationen, Datenbanken und Power-BI-Dashboards ohne manuelles Kopieren zu speisen.",
+          p3_role: "E-COMMERCE & PRICING",
+          p3_title: "E-Commerce- und Pricing-Spezialist",
+          p3_desc: "Überwacht täglich Wettbewerbspreise, Lagerbestände, technische Daten und Bild-URLs (per ::attr), um Margen und Produktpositionierung anzupassen.",
+          p4_role: "GROWTH, SEO & LEADS",
+          p4_title: "Marketing, SEO & B2B-Akquise",
+          p4_desc: "Extrahiert Titel, interne Links, Kundenbewertungen und öffentliche Unternehmensverzeichnisse (Name, Telefon, geschäftliche E-Mail) für SEO-Audits und Lead-Listen.",
+          p5_role: "TALENTE & ARBEITSMARKT",
+          p5_title: "HR- und Recruiting-Analyst",
+          p5_desc: "Verfolgt offene Stellen, Gehaltsspannen, geforderte Qualifikationen und Benefits auf Jobportalen für Arbeitsmarktanalysen und Gehalts-Benchmarks.",
+          p6_role: "ENGINEERING & ETL",
+          p6_title: "Automatisierungs- (RPA) & KI-Entwickler",
+          p6_desc: "Erstellt automatisierte ETL-Pipelines über die REST-API (/scrape), um externe Webdaten in interne Systeme oder saubere Datensätze für KI-Modelle einzuspeisen.",
+          tech_kicker: "04. Projekt-Stack",
+          tech_title: "Übersicht Aller Verwendeten Technologien",
+          tech_sub: "Werkzeuge und Bibliotheken für Backend, Web-Extraktion und Benutzeroberfläche.",
+          t1_role: "Sprache & Umgebung",
+          t1_desc: "Grundlage für Backend und Scraping in einer isolierten virtuellen Umgebung (.venv) unter WSL2/Linux.",
+          t2_role: "REST-API & ASGI-Server",
+          t2_desc: "Python-Webframework für POST /scrape, GET /health, /app, /docs und /redoc, bereitgestellt mit Uvicorn.",
+          t3_role: "Datenvalidierung",
+          t3_desc: "Validiert und typisiert Ein- und Ausgabedaten der API (wie url, css_selector, fields und wait_for_selector).",
+          t4_role: "Headless-Browser",
+          t4_desc: "Steuert einen Headless-Chromium-Browser, um JavaScript-Seiten zu laden und das gerenderte DOM auszulesen.",
+          t5_role: "Parsing & Selektoren",
+          t5_desc: "Parst das von Playwright gelieferte HTML, wendet CSS-Selektoren oder strukturierte Felder an und erzeugt JSON.",
+          t6_role: "Frontend & Templates",
+          t6_desc: "Rendert /app mit Jinja2 (JSON-, CSV- und Excel-Export) und liefert die interaktive Anleitung (index.html) mit Fetch API.",
+          arch_kicker: "04. Datenfluss",
+          arch_title: "Systemarchitektur",
+          a1_tag: "SCHICHT 1 • FRONTEND",
+          a1_t: "Weboberfläche (/app)",
+          a1_d: "Erfasst URL, Selektoren, Felder sowie Warte-/Scroll-Optionen und sendet Fetch-API-Anfragen an POST /scrape.",
+          a2_tag: "SCHICHT 2 • REST-API",
+          a2_t: "FastAPI-Backend",
+          a2_d: "Validiert die Nutzlast mit Pydantic in app/main.py und startet die asynchrone Scraper-Engine.",
+          a3_tag: "SCHICHT 3 • RENDERING",
+          a3_t: "Playwright Headless",
+          a3_d: "Startet Chromium im Hintergrund, wartet auf DOM/JS und erfasst das fertige Seiten-HTML.",
+          a4_tag: "SCHICHT 4 • PARSING & EXPORT",
+          a4_t: "BeautifulSoup4 + JSON",
+          a4_d: "Filtert Elemente oder strukturierte Felder und liefert JSON für Tabelle sowie JSON/CSV/Excel-Export.",
+          fol_kicker: "06. Verzeichnisstruktur",
+          fol_title: "Ordnerstruktur des Projekts",
+          tree_c1: "# Interaktive Anleitung & Simulator",
+          tree_c2: "# Python-Abhängigkeiten des Projekts",
+          tree_c3: "# Ignorierte Dateien (.venv, usw.)",
+          tree_c4: "# Python-Paket",
+          tree_c5: "# FastAPI-Routen (/app, /docs, /scrape)",
+          tree_c6: "# Playwright + BeautifulSoup4 Engine",
+          tree_c7: "# Anwendungsoberfläche",
+          f1_d: "Konfiguriert den FastAPI-Server von Web Scraper Binotto, stellt POST /scrape und GET /health bereit und liefert /app sowie /docs aus.",
+          f2_d: "Enthält run_scraper zum Rendern der Seiten mit Playwright und Extrahieren einfacher oder strukturierter Daten mit BeautifulSoup4.",
+          f3_d: "Listet alle benötigten Python-Pakete auf (FastAPI, Uvicorn, httpx, Playwright, BeautifulSoup4, lxml, Pydantic, Jinja2 und openpyxl).",
+          ins_kicker: "07. Tab Installation",
+          ins_title: "Vom GitHub-ZIP-Download bis zum Start der Anwendung (Komplette Reihenfolge)",
+          ins_sub: "Laden Sie das ZIP auf GitHub herunter, entpacken Sie es unter WSL2 und führen Sie die Befehle nacheinander aus.",
+          s1_t: "ZIP auf GitHub herunterladen, entpacken und in den Projektordner wechseln",
+          s1_d: "Klicken Sie im GitHub-Repository auf Code > Download ZIP, entpacken Sie das Archiv und wechseln Sie im WSL2-Terminal in das Verzeichnis.",
+          s1_v: "Prüfung: ls -la zeigt requirements.txt, app/ und index.html im aktuellen Ordner an.",
+          s2_t: "WSL2-Vorbereitung: System-Header installieren und .venv mit Python 3.12 erstellen/aktivieren",
+          s2_d: "Installieren Sie die C-Header für lxml und nutzen Sie Python 3.12, um PyO3/pydantic-core-Fehler unter Python 3.14 zu vermeiden, und aktivieren Sie .venv mit source .venv/bin/activate.",
+          s2_v: "Prüfung: Der Prompt zeigt (.venv) an und python --version gibt Python 3.12.x aus.",
+          s3_t: "Abhängigkeiten, Playwright Chromium installieren und Server starten",
+          s3_d: "Aktualisieren Sie bei aktivem (.venv) pip in der Umgebung, installieren Sie requirements.txt (inklusive jinja2), laden Sie Chromium herunter, installieren Sie WSL2-Systembibliotheken mit sudo und starten Sie Uvicorn (mit deactivate verlassen Sie .venv).",
+          s3_v: "Prüfung: Der Server läuft unter http://127.0.0.1:8000 und http://127.0.0.1:8000/app öffnet sich im Browser.",
+          err_kicker: "08. Tab WSL2-Fehler",
+          err_title: "Aufgetretene Probleme unter WSL2 und deren Lösungen",
+          err_sub: "Zusammenfassung aller Fehler bei der WSL2-Einrichtung samt exakten Korrekturbefehlen.",
+          e1_b: "PROBLEM 01 • PYTHON-BEFEHL",
+          e1_t: "\"Command 'python' not found\" unter WSL2",
+          e1_d: "Unter Ubuntu/WSL2 heißt die Standard-Binärdatei python3; durch Aktivieren von .venv mit source .venv/bin/activate steht python in der Umgebung bereit, und python-is-python3 wird nur außerhalb von .venv benötigt.",
+          e1_v: "Prüfung: python3 --version gibt die installierte Version fehlerfrei aus.",
+          e2_b: "PROBLEM 02 • LXML-KOMPILIERUNG",
+          e2_t: "Fehler beim Kompilieren von lxml wegen fehlender libxml2- und libxslt-Header",
+          e2_d: "Bei pip install -r requirements.txt schlug lxml fehl, da libxml2- und libxslt-Entwicklungspakete fehlten. Lösung: libxml2-dev, libxslt1-dev und zlib1g-dev installieren.",
+          e2_v: "Prüfung: pip install -r requirements.txt installiert lxml ohne Subprozess-Fehler.",
+          e3_b: "PROBLEM 03 • PYTHON 3.14 / PYO3",
+          e3_t: "maturin / PyO3-Build-Fehler für pydantic-core unter Python 3.14",
+          e3_d: "Das System nutzte Python 3.14, was über dem unterstützten PyO3-Limit der fixierten pydantic-core-Version liegt. Lösung: Alte .venv löschen, Python 3.12 installieren, .venv neu erstellen und Pakete installieren.",
+          e3_v: "Prüfung: python --version zeigt Python 3.12.x und playwright install chromium läuft sauber durch.",
+          e4_b: "PROBLEM 04 • CHROMIUM-ABHÄNGIGKEITEN",
+          e4_t: "BrowserType.launch: Host system is missing dependencies to run browsers",
+          e4_d: "Beim Extrahieren (z. B. von https://binootto.github.io/) benötigt Chromium unter WSL2 Systembibliotheken (wie libnss3, libnspr4 und libasound2t64). Führen Sie sudo playwright install-deps chromium oder den alternativen apt-get-Befehl aus.",
+          e4_v: "Prüfung: python -m playwright --version gibt die Version aus und POST /scrape läuft ohne BrowserType.launch-Fehler durch.",
+          footer_txt: "Web Scraper Binotto • Single-File Dark Mode Anleitung (PT / EN / DE)"
+        }
+      };
+
+      const bar = document.getElementById("progressBar");
+      window.addEventListener("scroll", () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
+      });
+
+      const reveals = document.querySelectorAll(".reveal");
+      if ("IntersectionObserver" in window) {
+        const obs = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) entry.target.classList.add("visible");
+            });
+          },
+          { threshold: 0.08 }
+        );
+        reveals.forEach((el) => obs.observe(el));
+      } else {
+        reveals.forEach((el) => el.classList.add("visible"));
+      }
+
+      const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+      const navLinks = document.getElementById("navLinks");
+      mobileMenuBtn.addEventListener("click", () => {
+        navLinks.classList.toggle("open");
+      });
+      navLinks.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => navLinks.classList.remove("open"));
+      });
+
+      const apiStatusDot = document.getElementById("apiStatusDot");
+      const apiStatusText = document.getElementById("apiStatusText");
+      const btnModeSim = document.getElementById("btnModeSim");
+      const btnModeReal = document.getElementById("btnModeReal");
+      const btnSim = document.getElementById("btnSimulate");
+
+      function updateModeUI() {
+        const dict = i18n[currentLang] || i18n.pt;
+        apiStatusDot.classList.toggle("online", backendOnline);
+        apiStatusText.textContent = backendOnline ? dict.status_online : dict.status_static;
+        btnModeSim.classList.toggle("active", execMode === "sim");
+        btnModeReal.classList.toggle("active", execMode === "real");
+        btnSim.querySelector("span").textContent = execMode === "real" ? dict.run_real_btn : dict.sim_btn;
+      }
+
+      async function detectBackend() {
+        if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+          try {
+            const resp = await fetch("/health", { method: "GET" });
+            if (resp.ok) {
+              backendOnline = true;
+              execMode = "real";
+            }
+          } catch {
+            backendOnline = false;
+          }
+        }
+        updateModeUI();
+      }
+
+      btnModeSim.addEventListener("click", () => {
+        execMode = "sim";
+        updateModeUI();
+      });
+
+      btnModeReal.addEventListener("click", () => {
+        execMode = "real";
+        updateModeUI();
+      });
+
+      function applyLanguage(lang) {
+        const dict = i18n[lang] || i18n.pt;
+        currentLang = lang;
+        document.documentElement.lang = dict.html_lang;
+
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) {
+            el.textContent = dict[key];
+          }
+        });
+
+        for (let i = 1; i <= 4; i++) {
+          const st = document.getElementById("state-" + i);
+          const node = document.getElementById("node-" + i);
+          if (node.classList.contains("done")) {
+            st.textContent = dict.done_labels[i - 1];
+          } else if (node.classList.contains("active")) {
+            st.textContent = dict.running;
+          } else {
+            st.textContent = dict.pending;
+          }
+        }
+
+        document.querySelectorAll(".lang-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.lang === lang);
+        });
+
+        updateModeUI();
+      }
+
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyLanguage(btn.dataset.lang);
+        });
+      });
+
+      document.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const target = document.getElementById(btn.dataset.copy);
+          if (!target) return;
+          const text = target.textContent.trim();
+
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+
+          const dict = i18n[currentLang] || i18n.pt;
+          const prevKey = btn.getAttribute("data-i18n") || "copy_btn";
+          btn.textContent = dict.copied_btn;
+          btn.classList.add("copied");
+          setTimeout(() => {
+            btn.textContent = dict[prevKey] || dict.copy_btn;
+            btn.classList.remove("copied");
+          }, 1800);
+        });
+      });
+
+      const tabJson = document.getElementById("tabJson");
+      const tabTable = document.getElementById("tabTable");
+      const jsonOut = document.getElementById("jsonOut");
+      const tableWrap = document.getElementById("tableWrap");
+      const tableBody = document.getElementById("tableBody");
+
+      tabJson.addEventListener("click", () => {
+        tabJson.classList.add("active");
+        tabTable.classList.remove("active");
+        jsonOut.style.display = "block";
+        tableWrap.style.display = "none";
+      });
+
+      tabTable.addEventListener("click", () => {
+        tabTable.classList.add("active");
+        tabJson.classList.remove("active");
+        jsonOut.style.display = "none";
+        tableWrap.style.display = "block";
+      });
+
+      function renderTableRows(items) {
+        tableBody.textContent = "";
+        if (!items || !items.length) {
+          const tr = document.createElement("tr");
+          const td1 = document.createElement("td");
+          const td2 = document.createElement("td");
+          td1.textContent = "-";
+          td2.textContent = (i18n[currentLang] || i18n.pt).td_empty;
+          tr.appendChild(td1);
+          tr.appendChild(td2);
+          tableBody.appendChild(tr);
+          return;
+        }
+        items.forEach((item, idx) => {
+          const tr = document.createElement("tr");
+          const tdIdx = document.createElement("td");
+          const tdVal = document.createElement("td");
+          tdIdx.textContent = String(idx + 1);
+          tdVal.textContent = typeof item === "string" ? item : (item.value || item.text || JSON.stringify(item));
+          tr.appendChild(tdIdx);
+          tr.appendChild(tdVal);
+          tableBody.appendChild(tr);
+        });
+      }
+
+      const urlInput = document.getElementById("urlInput");
+      const selInput = document.getElementById("selectorInput");
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+
+      function resetFlow() {
+        const dict = i18n[currentLang] || i18n.pt;
+        for (let i = 1; i <= 4; i++) {
+          document.getElementById("node-" + i).classList.remove("active", "done", "error");
+          document.getElementById("state-" + i).textContent = dict.pending;
+        }
+      }
+
+      btnSim.addEventListener("click", async () => {
+        btnSim.disabled = true;
+        resetFlow();
+
+        const dict = i18n[currentLang] || i18n.pt;
+        const url = (urlInput.value || "https://quotes.toscrape.com").trim();
+        const selector = selInput.value;
+
+        if (execMode === "real") {
+          const n1 = document.getElementById("node-1");
+          const n2 = document.getElementById("node-2");
+          const n3 = document.getElementById("node-3");
+          const n4 = document.getElementById("node-4");
+
+          n1.classList.add("done");
+          document.getElementById("state-1").textContent = dict.done_labels[0];
+          n2.classList.add("active");
+          document.getElementById("state-2").textContent = dict.running;
+
+          try {
+            const response = await fetch("/scrape", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ url, css_selector: selector || null })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+              throw new Error(data.detail || "HTTP " + response.status);
+            }
+
+            n2.classList.remove("active");
+            n2.classList.add("done");
+            document.getElementById("state-2").textContent = dict.done_labels[1];
+
+            n3.classList.add("done");
+            document.getElementById("state-3").textContent = dict.done_labels[2];
+
+            n4.classList.add("done");
+            document.getElementById("state-4").textContent = dict.done_labels[3];
+
+            jsonOut.textContent = JSON.stringify(data, null, 2);
+            const list = Array.isArray(data.items) ? data.items : (Array.isArray(data.results) ? data.results : []);
+            renderTableRows(list);
+          } catch (err) {
+            n2.classList.remove("active");
+            n2.classList.add("error");
+            document.getElementById("state-2").textContent = "Erro";
+            jsonOut.textContent = JSON.stringify(
+              {
+                error: err.message,
+                hint: "Inicie o FastAPI com uvicorn app.main:app --reload e abra http://127.0.0.1:8000"
+              },
+              null,
+              2
+            );
+            renderTableRows([]);
+          }
+
+          btnSim.disabled = false;
+          return;
+        }
+
+        for (let i = 1; i <= 4; i++) {
+          const node = document.getElementById("node-" + i);
+          const state = document.getElementById("state-" + i);
+          node.classList.add("active");
+          state.textContent = dict.running;
+          await wait(420);
+          node.classList.remove("active");
+          node.classList.add("done");
+          state.textContent = dict.done_labels[i - 1];
+        }
+
+        const sampleData = selector.includes("product_pod")
+          ? ["A Light in the Attic", "Tipping the Velvet", "Soumission"]
+          : [
+              "The world as we have created it is a process of our thinking.",
+              "It is our choices that show what we truly are.",
+              "There are only two ways to live your life."
+            ];
+
+        const payload = {
+          system: "Web Scraper Binotto",
+          mode: "simulated",
+          language: currentLang.toUpperCase(),
+          url,
+          css_selector: selector || null,
+          pipeline: dict.done_labels,
+          total: sampleData.length,
+          results: sampleData.map((item, idx) => ({ id: idx + 1, value: item }))
+        };
+
+        jsonOut.textContent = JSON.stringify(payload, null, 2);
+        renderTableRows(payload.results);
+        btnSim.disabled = false;
+      });
+
+
+      const roleProfiles = {
+        compras: {
+          title: "Analista de Compras e Suprimentos",
+          exportHint: "Saída destacada: Excel (.xlsx) e CSV (; PT-BR) • 3 páginas • Sem opções técnicas extras",
+          usage: "Compare preços, disponibilidade e links de itens em catálogos de fornecedores para montar mapas de cotação e negociar prazos e condições.",
+          example: 'Exemplo de fields: {"item": "h3 a::attr(title)", "preco": ".price_color", "disponibilidade": ".availability", "url_produto": "h3 a::attr(href)"}',
+          simUrl: "https://books.toscrape.com",
+          simSelector: ".product_pod h3 a"
+        },
+        bi: {
+          title: "Analista de Dados e Business Intelligence (BI)",
+          exportHint: "Saída destacada: CSV (,) e JSON • Até 4 páginas / 150 itens • Pronto para Power BI / ETL",
+          usage: "Colete registros, categorias/autores e listas de marcadores de portais públicos para alimentar Power BI, Python, SQL e rotinas de BI sem digitação manual.",
+          example: 'Exemplo de fields: {"registro": ".text", "autor_ou_origem": ".author", "tags[]": ".tags .tag", "link_detalhe": "a::attr(href)"}',
+          simUrl: "https://quotes.toscrape.com",
+          simSelector: ".quote .text"
+        },
+        ecommerce: {
+          title: "Especialista de E-commerce e Pricing",
+          exportHint: "Saída destacada: Excel (.xlsx) • Rolagem dinâmica (2) + extração de imagem (img::attr(src))",
+          usage: "Monitore preços, estoque e URLs de imagens (via img::attr(src)) em vitrines e catálogos para acompanhar concorrentes e ajustar margens.",
+          example: 'Exemplo de fields: {"produto": "h3 a::attr(title)", "preco": ".price_color", "estoque": ".availability", "imagem_url": "img::attr(src)"}',
+          simUrl: "https://books.toscrape.com",
+          simSelector: ".product_pod h3 a"
+        },
+        marketing: {
+          title: "Profissional de Marketing, SEO e Prospecção B2B",
+          exportHint: "Saída destacada: CSV (; PT-BR) e Excel (.xlsx) • Foco em títulos, tags e links",
+          usage: "Extraia títulos/textos, fontes, tópicos em lista (tags[]) e URLs (a::attr(href)) de páginas e diretórios públicos para auditoria de conteúdo, SEO e prospecção.",
+          example: 'Exemplo de fields: {"conteudo_ou_titulo": ".text", "fonte_ou_autor": ".author", "topicos[]": ".tags .tag", "url": "a::attr(href)"}',
+          simUrl: "https://quotes.toscrape.com",
+          simSelector: ".quote .text"
+        },
+        rh: {
+          title: "Analista de RH e Recrutamento",
+          exportHint: "Saída destacada: Excel (.xlsx) e CSV (; PT-BR) • Interface limpa para vagas e requisitos",
+          usage: "Estruture cargos/descrições, origens, requisitos agrupados ([]) e links de vagas para acompanhar movimentações de mercado e benchmarking.",
+          example: 'Exemplo de fields: {"cargo_ou_descricao": ".text", "empresa_ou_autor": ".author", "requisitos[]": ".tags .tag", "link_vaga": "a::attr(href)"}',
+          simUrl: "https://quotes.toscrape.com",
+          simSelector: ".quote .text"
+        },
+        rpa: {
+          title: "Desenvolvedor de Automação (RPA) e IA",
+          exportHint: "Modo Engenharia Completo • JSON + HTML bruto ativo + todos os controles visíveis",
+          usage: "Integre rotinas ETL via POST /scrape e exporte JSON + HTML bruto para alimentar scripts Python, fluxos de automação, bases RAG e agentes de IA.",
+          example: 'Payload API: {"url": "https://quotes.toscrape.com", "css_selector": ".quote", "fields": {"texto": ".text", "autor": ".author", "tags[]": ".tags .tag", "link": "a::attr(href)"}, "include_raw_html": true}',
+          simUrl: "https://quotes.toscrape.com",
+          simSelector: ".quote .text"
+        }
+      };
+
+      const roleDetails = roleProfiles;
+
+      const openRoleFinderBtn = document.getElementById("openRoleFinderBtn");
+      const professionSelect = document.getElementById("professionSelect");
+      const professionHighlightBox = document.getElementById("professionHighlightBox");
+      const rfSelectedTitle = document.getElementById("rfSelectedTitle");
+      const rfSelectedExport = document.getElementById("rfSelectedExport");
+      const rfSelectedUsage = document.getElementById("rfSelectedUsage");
+      const rfSelectedExample = document.getElementById("rfSelectedExample");
+      const applyProfessionAppLink = document.getElementById("applyProfessionAppLink");
+
+      function updateProfessionView(roleKey) {
+        document.querySelectorAll("#prosCardsGrid .tech-card").forEach((card) => {
+          const cardKey = card.getAttribute("data-role-key");
+          if (roleKey === "all" || cardKey === roleKey) {
+            card.style.display = "block";
+            card.style.borderColor = roleKey !== "all" ? "var(--cyan)" : "";
+          } else {
+            card.style.display = "none";
+          }
+        });
+
+        if (roleKey !== "all" && roleProfiles[roleKey]) {
+          const info = roleProfiles[roleKey];
+          rfSelectedTitle.textContent = info.title;
+          rfSelectedExport.textContent = info.exportHint;
+          rfSelectedUsage.textContent = info.usage;
+          rfSelectedExample.textContent = info.example;
+          professionHighlightBox.style.display = "block";
+          applyProfessionAppLink.href = `/app?profissao=${encodeURIComponent(roleKey)}`;
+          if (info.simUrl) {
+            urlInput.value = info.simUrl;
+          }
+          if (info.simSelector) {
+            const matchingOpt = Array.from(selInput.options).find((o) => o.value === info.simSelector);
+            if (matchingOpt) {
+              selInput.value = info.simSelector;
+            }
+          }
+        } else {
+          professionHighlightBox.style.display = "none";
+          applyProfessionAppLink.href = "/app";
+        }
+      }
+
+      openRoleFinderBtn.addEventListener("click", () => {
+        const sec = document.getElementById("profissionais");
+        if (sec) sec.scrollIntoView({ behavior: "smooth" });
+        setTimeout(() => professionSelect.focus(), 450);
+      });
+
+      professionSelect.addEventListener("change", () => {
+        updateProfessionView(professionSelect.value);
+      });
+
+      detectBackend();
+    });
+  </script>
+</body>
+</html>
